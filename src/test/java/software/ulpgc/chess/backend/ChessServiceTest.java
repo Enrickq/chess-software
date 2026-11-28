@@ -1,11 +1,12 @@
 package software.ulpgc.chess.backend;
 
 import org.junit.jupiter.api.Test;
-import software.ulpgc.chess.backend.application.ChessException;
-import software.ulpgc.chess.backend.application.ChessService;
-import software.ulpgc.chess.backend.model.StoredRoom;
-import software.ulpgc.chess.backend.ports.RepositoryException;
-import software.ulpgc.chess.backend.ports.RoomRepository;
+import software.ulpgc.chess.backend.infrastructure.BackendFactory;
+import software.ulpgc.chess.backend.architecture.usecases.ChessException;
+import software.ulpgc.chess.backend.architecture.usecases.ChessService;
+import software.ulpgc.chess.backend.architecture.model.StoredRoom;
+import software.ulpgc.chess.backend.architecture.ports.RepositoryException;
+import software.ulpgc.chess.backend.architecture.ports.RoomRepository;
 import software.ulpgc.chess.contract.RoomView;
 import software.ulpgc.chess.contract.SessionView;
 

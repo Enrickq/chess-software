@@ -16,8 +16,8 @@ Con JDK 27 y Maven, ejecuta estos tres pasos desde la raíz del repositorio.
 3. En otras dos terminales, abre un cliente por jugador. Usa un archivo distinto para cada uno.
 
    ```text
-   java -cp target/chess-software-1.0.0.jar software.ulpgc.chess.frontend.FrontendMain --server http://127.0.0.1:8080 --session-file data/ana.chess-session
-   java -cp target/chess-software-1.0.0.jar software.ulpgc.chess.frontend.FrontendMain --server http://127.0.0.1:8080 --session-file data/luis.chess-session
+   java -cp target/chess-software-1.0.0.jar software.ulpgc.chess.frontend.infrastructure.FrontendMain --server http://127.0.0.1:8080 --session-file data/ana.chess-session
+   java -cp target/chess-software-1.0.0.jar software.ulpgc.chess.frontend.infrastructure.FrontendMain --server http://127.0.0.1:8080 --session-file data/luis.chess-session
    ```
 
 En Ana, crea una sala y copia su código. En Luis, pega el código y pulsa **Unirme**. Para volver después de cerrar
@@ -361,7 +361,7 @@ Properties y contienen una clave `error` con un mensaje.
 ### Compilar y ejecutar
 
 El proyecto utiliza JDK 27 y `maven.compiler.release=27`. El plugin de JAR configura el manifiesto con
-`software.ulpgc.chess.backend.BackendMain` como Main-Class.
+`software.ulpgc.chess.backend.infrastructure.BackendMain` como Main-Class.
 
 Desde la raíz del proyecto, primero se compila y después se ejecuta el JAR:
 
@@ -658,7 +658,7 @@ java -jar target/chess-software-1.0.0.jar --host 127.0.0.1 --port 8080 --data da
 En otra terminal, abre un cliente:
 
 ```text
-java -cp target/chess-software-1.0.0.jar software.ulpgc.chess.frontend.FrontendMain --server http://127.0.0.1:8080
+java -cp target/chess-software-1.0.0.jar software.ulpgc.chess.frontend.infrastructure.FrontendMain --server http://127.0.0.1:8080
 ```
 
 Repite el comando del frontend en otra terminal para abrir el segundo jugador. Otro cliente puede utilizarse como
@@ -669,8 +669,8 @@ Para recuperar la plaza tras cerrar el cliente, añade un archivo de sesión pri
 crean al entrar como jugador.
 
 ```text
-java -cp target/chess-software-1.0.0.jar software.ulpgc.chess.frontend.FrontendMain --server http://127.0.0.1:8080 --session-file data/ana.chess-session
-java -cp target/chess-software-1.0.0.jar software.ulpgc.chess.frontend.FrontendMain --server http://127.0.0.1:8080 --session-file data/luis.chess-session
+java -cp target/chess-software-1.0.0.jar software.ulpgc.chess.frontend.infrastructure.FrontendMain --server http://127.0.0.1:8080 --session-file data/ana.chess-session
+java -cp target/chess-software-1.0.0.jar software.ulpgc.chess.frontend.infrastructure.FrontendMain --server http://127.0.0.1:8080 --session-file data/luis.chess-session
 ```
 
 Al volver a abrir un cliente con el mismo servidor y archivo, pulsa **Reanudar partida**. Cada archivo guarda

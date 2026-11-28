@@ -44,7 +44,7 @@
         <configuration>
           <archive>
             <manifest>
-              <mainClass>software.ulpgc.chess.backend.BackendMain</mainClass>
+              <mainClass>software.ulpgc.chess.backend.infrastructure.BackendMain</mainClass>
             </manifest>
           </archive>
         </configuration>

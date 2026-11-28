@@ -5,9 +5,9 @@ import software.ulpgc.chess.contract.MoveView;
 import software.ulpgc.chess.contract.PresenceView;
 import software.ulpgc.chess.contract.RoomView;
 import software.ulpgc.chess.contract.SessionView;
-import software.ulpgc.chess.frontend.application.ChessController;
-import software.ulpgc.chess.frontend.ports.ChessService;
-import software.ulpgc.chess.frontend.ports.ServiceException;
+import software.ulpgc.chess.frontend.architecture.usecases.ChessController;
+import software.ulpgc.chess.frontend.architecture.ports.ChessBackend;
+import software.ulpgc.chess.frontend.architecture.ports.ServiceException;
 
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
@@ -218,7 +218,7 @@ class ChessControllerTest {
                 ChessController.INITIAL_FEN.replace(" w ", " " + turn + " "), version, "2026-10-17T10:00:00Z", moves);
     }
 
-    private static final class FakeService implements ChessService {
+    private static final class FakeService implements ChessBackend {
         private RoomView current = ChessControllerTest.room("WAITING", 1, List.of());
         private String player;
         private String token;
