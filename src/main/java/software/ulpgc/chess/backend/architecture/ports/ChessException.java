@@ -1,4 +1,4 @@
-package software.ulpgc.chess.backend.architecture.usecases;
+package software.ulpgc.chess.backend.architecture.ports;
 
 /** Application failure, independent of the HTTP transport. */
 public class ChessException extends RuntimeException {

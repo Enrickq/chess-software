@@ -2,9 +2,10 @@ package software.ulpgc.chess.backend.infrastructure.adapters.http;
 
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
-import software.ulpgc.chess.backend.architecture.usecases.ChessException;
+import software.ulpgc.chess.backend.architecture.ports.ChessException;
 import software.ulpgc.chess.backend.architecture.ports.ChessUseCases;
 import software.ulpgc.chess.backend.architecture.ports.RepositoryException;
+import software.ulpgc.chess.backend.infrastructure.adapters.RoomViewMapper;
 import software.ulpgc.chess.contract.WireCodec;
 
 import java.io.IOException;
@@ -18,12 +19,12 @@ import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
-/** Inbound adapter. The service owns all authorization and game state transitions. */
 public final class HttpChessServer implements AutoCloseable {
     private static final int MAX_BODY_BYTES = 8192;
     private final HttpServer server;
     private final ChessUseCases service;
     private final ExecutorService workers;
+    private final RoomViewMapper mapper = new RoomViewMapper();
 
     public HttpChessServer(String host, int port, ChessUseCases service) throws IOException {
         this.service = service;
@@ -74,12 +75,12 @@ public final class HttpChessServer implements AutoCloseable {
         }
         if (path.equals("/rooms")) {
             if (!allowed(exchange, "GET", "POST")) return;
-            if (method.equals("GET")) send(exchange, 200, WireCodec.encodeRooms(service.list()));
+            if (method.equals("GET")) send(exchange, 200, WireCodec.encodeRooms(service.list().stream().map(mapper::view).toList()));
             else {
                 Map<String, String> fields = fields(exchange, Set.of("player"));
                 var session = service.create(fields.get("player"));
                 exchange.getResponseHeaders().set("Location", "/rooms/" + session.room().id());
-                send(exchange, 201, WireCodec.encodeSession(session));
+                send(exchange, 201, WireCodec.encodeSession(mapper.view(session)));
             }
             return;
         }
@@ -91,30 +92,30 @@ public final class HttpChessServer implements AutoCloseable {
         String id = parts[2];
         if (parts.length == 3) {
             if (!allowed(exchange, "GET")) return;
-            send(exchange, 200, WireCodec.encodeRoom(service.get(id)));
+            send(exchange, 200, WireCodec.encodeRoom(mapper.view(service.get(id))));
             return;
         }
         switch (parts[3]) {
             case "presence" -> {
                 if (!allowed(exchange, "POST")) return;
                 fields(exchange, Set.of());
-                send(exchange, 200, WireCodec.encodePresence(service.presence(id, credential(exchange))));
+                send(exchange, 200, WireCodec.encodePresence(mapper.view(service.presence(id, credential(exchange)))));
             }
             case "join" -> {
                 if (!allowed(exchange, "POST")) return;
                 Map<String, String> fields = fields(exchange, Set.of("player"));
-                send(exchange, 200, WireCodec.encodeSession(service.join(id, fields.get("player"))));
+                send(exchange, 200, WireCodec.encodeSession(mapper.view(service.join(id, fields.get("player")))));
             }
             case "moves" -> {
                 if (!allowed(exchange, "POST")) return;
                 Map<String, String> fields = fields(exchange, Set.of("from", "to", "promotion", "version"));
-                send(exchange, 200, WireCodec.encodeRoom(service.move(id, credential(exchange), version(fields),
-                        fields.get("from"), fields.get("to"), fields.get("promotion"))));
+                send(exchange, 200, WireCodec.encodeRoom(mapper.view(service.move(id, credential(exchange), version(fields),
+                        fields.get("from"), fields.get("to"), fields.get("promotion")))));
             }
             case "resign" -> {
                 if (!allowed(exchange, "POST")) return;
                 Map<String, String> fields = fields(exchange, Set.of("version"));
-                send(exchange, 200, WireCodec.encodeRoom(service.resign(id, credential(exchange), version(fields))));
+                send(exchange, 200, WireCodec.encodeRoom(mapper.view(service.resign(id, credential(exchange), version(fields)))));
             }
             default -> error(exchange, 404, "Ruta no encontrada");
         }

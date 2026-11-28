@@ -5,7 +5,6 @@ import org.junit.jupiter.api.io.TempDir;
 import software.ulpgc.chess.backend.infrastructure.BackendFactory;
 import software.ulpgc.chess.backend.infrastructure.adapters.persistence.FileRoomRepository;
 import software.ulpgc.chess.backend.infrastructure.adapters.http.HttpChessServer;
-import software.ulpgc.chess.backend.architecture.usecases.ChessService;
 import software.ulpgc.chess.contract.RoomView;
 import software.ulpgc.chess.contract.WireCodec;
 
@@ -94,7 +93,7 @@ class HttpChessServerTest {
 
     @Test
     void diskFailureReturns500WithoutPublishingRoom() throws Exception {
-        var repository = new ChessServiceTest.MemoryRepository();
+        var repository = new ChessRoomsTest.MemoryRepository();
         repository.fail = true;
         try (var server = new HttpChessServer("127.0.0.1", 0, BackendFactory.service(repository))) {
             server.start();

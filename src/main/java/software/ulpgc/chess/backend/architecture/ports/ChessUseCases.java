@@ -1,18 +1,17 @@
 package software.ulpgc.chess.backend.architecture.ports;
 
-import software.ulpgc.chess.contract.PresenceView;
-import software.ulpgc.chess.contract.RoomView;
-import software.ulpgc.chess.contract.SessionView;
+import software.ulpgc.chess.backend.architecture.model.Room;
+import software.ulpgc.chess.backend.architecture.model.RoomPresence;
+import software.ulpgc.chess.backend.architecture.model.Seat;
 
 import java.util.List;
 
-/** Inbound application port used by transport adapters. */
 public interface ChessUseCases {
-    List<RoomView> list();
-    RoomView get(String id);
-    PresenceView presence(String id, String token);
-    SessionView create(String player);
-    SessionView join(String id, String player);
-    RoomView move(String id, String token, long version, String from, String to, String promotion);
-    RoomView resign(String id, String token, long version);
+    List<Room> list();
+    Room get(String id);
+    RoomPresence presence(String id, String token);
+    Seat create(String player);
+    Seat join(String id, String player);
+    Room move(String id, String token, long version, String from, String to, String promotion);
+    Room resign(String id, String token, long version);
 }

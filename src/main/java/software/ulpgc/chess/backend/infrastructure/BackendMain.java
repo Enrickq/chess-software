@@ -2,7 +2,7 @@ package software.ulpgc.chess.backend.infrastructure;
 
 import software.ulpgc.chess.backend.infrastructure.adapters.persistence.FileRoomRepository;
 import software.ulpgc.chess.backend.infrastructure.adapters.http.HttpChessServer;
-import software.ulpgc.chess.backend.architecture.usecases.ChessService;
+import software.ulpgc.chess.backend.architecture.ports.ChessUseCases;
 
 import java.nio.file.Path;
 import java.util.HashMap;
@@ -10,7 +10,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CountDownLatch;
 
-/** Composition root: this is the only place where the backend chooses its adapters. */
 public final class BackendMain {
     private BackendMain() { }
 
@@ -24,7 +23,7 @@ public final class BackendMain {
         int port = Integer.parseInt(options.getOrDefault("--port", "8080"));
         if (port < 1 || port > 65535) throw new IllegalArgumentException("El puerto debe estar entre 1 y 65535");
         Path data = Path.of(options.getOrDefault("--data", "data"));
-        ChessService service = BackendFactory.service(new FileRoomRepository(data));
+        ChessUseCases service = BackendFactory.service(new FileRoomRepository(data));
         HttpChessServer server = new HttpChessServer(host, port, service);
         Runtime.getRuntime().addShutdownHook(new Thread(server::close, "chess-shutdown"));
         server.start();
