@@ -5,7 +5,6 @@ import java.io.StringReader;
 import java.io.StringWriter;
 import java.util.*;
 
-/** Unico lugar que conoce el formato de transporte Properties UTF-8 v1. */
 public final class WireCodec {
     private WireCodec() {}
     public static String encodeFields(Map<String, String> fields) {

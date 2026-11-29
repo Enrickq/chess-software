@@ -36,7 +36,7 @@ java -jar target/chess-software-1.0.0.jar --host 127.0.0.1 --port 8081 --data da
 Cada uno de los tres clientes se ejecutó con:
 
 ```text
-java -cp target/chess-software-1.0.0.jar software.ulpgc.chess.frontend.FrontendMain --server http://127.0.0.1:8081
+java -cp target/chess-software-1.0.0.jar software.ulpgc.chess.frontend.infrastructure.FrontendMain --server http://127.0.0.1:8081
 ```
 
 En el reinicio se mantuvieron el puerto y el directorio de datos. Las tres ventanas permanecieron abiertas,

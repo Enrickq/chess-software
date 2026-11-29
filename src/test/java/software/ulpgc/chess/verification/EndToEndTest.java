@@ -2,19 +2,17 @@ package software.ulpgc.chess.verification;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
-import software.ulpgc.chess.adapters.FenPositionDeserializer;
-import software.ulpgc.chess.adapters.FenPositionSerializer;
-import software.ulpgc.chess.backend.BackendFactory;
-import software.ulpgc.chess.backend.adapters.FileRoomRepository;
-import software.ulpgc.chess.backend.adapters.HttpChessServer;
-import software.ulpgc.chess.backend.application.ChessService;
-import software.ulpgc.chess.domain.service.MoveRules;
-import software.ulpgc.chess.frontend.adapters.http.HttpChessService;
-import software.ulpgc.chess.frontend.adapters.local.FileSessionStore;
-import software.ulpgc.chess.frontend.adapters.swing.ChessPanel;
-import software.ulpgc.chess.frontend.application.ChessController;
-import software.ulpgc.chess.frontend.ports.ServiceException;
-import software.ulpgc.chess.frontend.ports.SessionStore.PlayerSession;
+import software.ulpgc.chess.backend.infrastructure.BackendFactory;
+import software.ulpgc.chess.backend.infrastructure.adapters.persistence.FileRoomRepository;
+import software.ulpgc.chess.backend.infrastructure.adapters.http.HttpChessServer;
+import software.ulpgc.chess.backend.architecture.usecases.ChessRooms;
+import software.ulpgc.chess.core.domain.MoveRules;
+import software.ulpgc.chess.frontend.infrastructure.adapters.http.HttpChessService;
+import software.ulpgc.chess.frontend.infrastructure.adapters.local.FileSessionStore;
+import software.ulpgc.chess.frontend.infrastructure.adapters.swing.ChessPanel;
+import software.ulpgc.chess.frontend.architecture.usecases.ChessController;
+import software.ulpgc.chess.frontend.architecture.ports.ServiceException;
+import software.ulpgc.chess.frontend.architecture.ports.SessionStore.PlayerSession;
 
 import javax.imageio.ImageIO;
 import javax.swing.JLabel;
@@ -80,8 +78,7 @@ class EndToEndTest {
 
     @Test void rivalTimesOutAndReturnsWithoutChangingTheGame() throws Exception {
         var time = new TestClock(new AtomicReference<>(Instant.parse("2026-01-01T00:00:00Z")), ZoneOffset.UTC);
-        var service = new ChessService(new FileRoomRepository(data),
-                new FenPositionSerializer(), new FenPositionDeserializer(), new MoveRules(), time);
+        var service = new ChessRooms(new FileRoomRepository(data), new MoveRules(), time);
         try (var server = new HttpChessServer("127.0.0.1", 0, service);
              var http = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build()) {
             server.start();

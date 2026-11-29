@@ -1,40 +1,37 @@
 # Verificación de la entrega
 
-El 28 de noviembre de 2026 se clonó la rama pública `develop` en una carpeta limpia de Windows.
-El código probado corresponde a `5f4bce95d60d9e7c95afde42525bd28d0d8acd79`. La rama de cierre
-añade documentación y evidencias a esa base.
+Comprobación realizada el 28 de noviembre de 2026 sobre un clon limpio de la versión `v1.1.0`, en Windows 11 con
+JDK 27 y Maven 3.9.
 
-## Compilación
+## Compilación y pruebas
 
 ```text
-mvn clean verify -Djava.awt.headless=true -Dchess.evidence=target/evidence
+mvn clean verify
 ```
 
-Con JDK 27 y compilación `release 27`, Maven produjo `target/chess-software-1.0.0.jar` y ejecutó
-**92 pruebas en 11 suites**, con cero fallos, errores y omitidas. Las pruebas verifican el modelo, FEN,
-reglas, el contrato HTTP, la persistencia y los casos de uso del frontend. `ChessControllerTest` sustituye
-el puerto `ChessService` por un doble para probar el controlador de forma aislada.
+Maven generó `target/chess-software-1.1.0.jar` y ejecutó **94 pruebas en 12 suites** sin fallos, errores ni omitidas.
+`ChessRoomsTest` prueba los casos de uso con un repositorio en memoria en lugar de `FileRoomRepository`, y
+`ChessControllerTest` prueba el frontend con un doble del puerto `ChessBackend` en lugar de `HttpChessService`.
 
-## Recorrido verificado con el JAR
+## Recorrido con el JAR
 
-Se arrancó el backend en un proceso independiente mediante `java -jar`, en la interfaz local y con un
-directorio de ensayo. Los controladores de Ana, Luis y el espectador utilizaron `HttpChessService` para
-comunicarse con el servidor real. El ensayo se realizó sin ventanas interactivas.
+Backend arrancado con `java -jar target/chess-software-1.1.0.jar --port 18080 --data data`, en un directorio que ya
+contenía una sala guardada por la versión `v1.0.0`.
 
 | Comprobación | Resultado observado |
 |---|---|
-| Crear y compartir una sala | Ana creó la sala en espera. Luis se unió a esa misma sala y quedó activa. |
-| Movimiento inválido | El servidor devolvió HTTP 400 al intentar `e2 → e5`. La versión se conservó. |
-| Jugar y revisar el histórico | Se aceptaron `e2 → e4` y `e7 → e5`. El espectador consultó las dos jugadas y mostró la posición después de la primera. |
-| Reiniciar el servidor | Se arrancó un nuevo proceso con el mismo directorio. La sala recuperada conservó el identificador, la versión, la posición y las dos jugadas. |
-| Reanudar desde el perfil | Un controlador nuevo recuperó las blancas de Ana y pudo jugar `g1 → f3`. El histórico llegó a tres jugadas. |
+| Compatibilidad | La sala guardada por `v1.0.0` se cargó con sus jugadores, su estado y sus dos movimientos |
+| Crear y unirse | Ana creó la sala (201) y Luis se unió con su código; la sala pasó a `ACTIVE` |
+| Movimientos | `e2-e4` y `e7-e5` aceptados (200); versión 3 |
+| Movimiento inválido | `e7-e4` con negras devolvió 400 con mensaje y no cambió la versión |
+| Espectador | Un movimiento sin credencial devolvió 403 |
+| Reinicio | Tras parar y arrancar el backend con el mismo `--data`, la sala conservó la versión 3 y el histórico, y Ana pudo jugar `g1-f3` |
+| Abandono | Luis abandonó y la sala quedó en `WHITE_WON` |
+| Credenciales | El archivo `.room` contiene los hashes, nunca los tokens en claro |
 
-## Evidencias
+## Capturas
 
-El caso integrado `EndToEndTest` de Maven exportó las vistas de la [sala en espera](images/final-01-room.png),
-del [tablero con dos jugadores](images/final-02-board.png) y del [histórico en modo espectador](images/final-03-history.png).
-Los datos proceden de un backend HTTP local con almacenamiento real y las imágenes se renderizan con los paneles Swing.
-El [registro manual anterior](MANUAL_VERIFICATION.md) enlaza capturas de escritorio de la sesión 12.
-
-Los perfiles privados, los datos de partidas y el JAR se generaron en la copia de ensayo. La entrega contiene
-el código, la configuración de Maven, la documentación y las imágenes.
+`EndToEndTest` genera con los paneles Swing reales y un backend HTTP local las vistas de la
+[sala creada](images/final-01-room.png), el [tablero con dos jugadores](images/final-02-board.png) y el
+[histórico en modo espectador](images/final-03-history.png). El [registro manual anterior](MANUAL_VERIFICATION.md)
+conserva las capturas de escritorio de la versión 1.0.

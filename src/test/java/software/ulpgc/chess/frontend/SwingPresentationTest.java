@@ -5,11 +5,11 @@ import software.ulpgc.chess.contract.MoveView;
 import software.ulpgc.chess.contract.PresenceView;
 import software.ulpgc.chess.contract.RoomView;
 import software.ulpgc.chess.contract.SessionView;
-import software.ulpgc.chess.domain.model.Piece;
-import software.ulpgc.chess.frontend.adapters.swing.BoardPanel;
-import software.ulpgc.chess.frontend.adapters.swing.ChessPanel;
-import software.ulpgc.chess.frontend.application.ChessController;
-import software.ulpgc.chess.frontend.ports.ChessService;
+import software.ulpgc.chess.core.model.Piece;
+import software.ulpgc.chess.frontend.infrastructure.adapters.swing.BoardPanel;
+import software.ulpgc.chess.frontend.infrastructure.adapters.swing.ChessPanel;
+import software.ulpgc.chess.frontend.architecture.usecases.ChessController;
+import software.ulpgc.chess.frontend.architecture.ports.ChessBackend;
 
 import javax.swing.*;
 import java.awt.*;
@@ -70,7 +70,7 @@ class SwingPresentationTest {
         AtomicReference<ChessPanel> panel = new AtomicReference<>();
         AtomicReference<JButton> refresh = new AtomicReference<>();
         AtomicReference<Throwable> startupFailure = new AtomicReference<>();
-        ChessService service = new NoNetworkService() {
+        ChessBackend service = new NoNetworkService() {
             @Override public CompletableFuture<List<RoomView>> rooms() {
                 serviceEntered.countDown();
                 return response;
@@ -121,7 +121,7 @@ class SwingPresentationTest {
         RoomView ownTurn = new RoomView("room-one", "Ana", "Luis", "ACTIVE",
                 ChessController.INITIAL_FEN, 3, "2026-10-17T10:00:00Z", List.of());
         CompletableFuture<RoomView> response = new CompletableFuture<>();
-        ChessService service = new NoNetworkService() {
+        ChessBackend service = new NoNetworkService() {
             @Override public CompletableFuture<SessionView> create(String player) {
                 return CompletableFuture.completedFuture(new SessionView(opponentsTurn, "private-token", "White"));
             }
@@ -327,7 +327,7 @@ class SwingPresentationTest {
         }
         return null;
     }
-    private static class NoNetworkService implements ChessService {
+    private static class NoNetworkService implements ChessBackend {
         private AssertionError called() { return new AssertionError("The presentation must not perform network requests on construction"); }
         @Override public CompletableFuture<List<RoomView>> rooms() { throw called(); }
         @Override public CompletableFuture<RoomView> room(String id) { throw called(); }
