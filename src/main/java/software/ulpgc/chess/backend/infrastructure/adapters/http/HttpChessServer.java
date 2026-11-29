@@ -2,10 +2,11 @@ package software.ulpgc.chess.backend.infrastructure.adapters.http;
 
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
+import software.ulpgc.chess.backend.architecture.model.MoveOrder;
+import software.ulpgc.chess.backend.architecture.model.TurnClaim;
 import software.ulpgc.chess.backend.architecture.ports.ChessException;
 import software.ulpgc.chess.backend.architecture.ports.ChessUseCases;
 import software.ulpgc.chess.backend.architecture.ports.RepositoryException;
-import software.ulpgc.chess.backend.infrastructure.adapters.RoomViewMapper;
 import software.ulpgc.chess.contract.WireCodec;
 
 import java.io.IOException;
@@ -24,6 +25,7 @@ public final class HttpChessServer implements AutoCloseable {
     private final HttpServer server;
     private final ChessUseCases service;
     private final ExecutorService workers;
+    private static final Set<String> ACTIONS = Set.of("presence", "join", "moves", "resign");
     private final RoomViewMapper mapper = new RoomViewMapper();
 
     public HttpChessServer(String host, int port, ChessUseCases service) throws IOException {
@@ -67,58 +69,69 @@ public final class HttpChessServer implements AutoCloseable {
 
     private void route(HttpExchange exchange) throws IOException {
         String path = exchange.getRequestURI().getPath();
-        String method = exchange.getRequestMethod();
-        if (path.equals("/health")) {
-            if (!allowed(exchange, "GET")) return;
-            send(exchange, 200, WireCodec.encodeFields(Map.of("status", "ok")));
+        if (path.equals("/health")) health(exchange);
+        else if (path.equals("/rooms")) rooms(exchange);
+        else room(exchange, path.split("/", -1));
+    }
+
+    private void health(HttpExchange exchange) throws IOException {
+        if (allowed(exchange, "GET")) send(exchange, 200, WireCodec.encodeFields(Map.of("status", "ok")));
+    }
+
+    private void rooms(HttpExchange exchange) throws IOException {
+        if (!allowed(exchange, "GET", "POST")) return;
+        if (exchange.getRequestMethod().equals("GET")) {
+            send(exchange, 200, WireCodec.encodeRooms(service.list().stream().map(mapper::view).toList()));
             return;
         }
-        if (path.equals("/rooms")) {
-            if (!allowed(exchange, "GET", "POST")) return;
-            if (method.equals("GET")) send(exchange, 200, WireCodec.encodeRooms(service.list().stream().map(mapper::view).toList()));
-            else {
-                Map<String, String> fields = fields(exchange, Set.of("player"));
-                var session = service.create(fields.get("player"));
-                exchange.getResponseHeaders().set("Location", "/rooms/" + session.room().id());
-                send(exchange, 201, WireCodec.encodeSession(mapper.view(session)));
-            }
-            return;
-        }
-        String[] parts = path.split("/", -1);
+        var session = service.create(fields(exchange, Set.of("player")).get("player"));
+        exchange.getResponseHeaders().set("Location", "/rooms/" + session.room().id());
+        send(exchange, 201, WireCodec.encodeSession(mapper.view(session)));
+    }
+
+    private void room(HttpExchange exchange, String[] parts) throws IOException {
         if (parts.length < 3 || parts.length > 4 || !parts[1].equals("rooms") || parts[2].isEmpty()) {
+            error(exchange, 404, "Ruta no encontrada");
+        } else if (parts.length == 3) {
+            if (allowed(exchange, "GET")) send(exchange, 200, WireCodec.encodeRoom(mapper.view(service.get(parts[2]))));
+        } else {
+            action(exchange, parts[2], parts[3]);
+        }
+    }
+
+    private void action(HttpExchange exchange, String id, String action) throws IOException {
+        if (!ACTIONS.contains(action)) {
             error(exchange, 404, "Ruta no encontrada");
             return;
         }
-        String id = parts[2];
-        if (parts.length == 3) {
-            if (!allowed(exchange, "GET")) return;
-            send(exchange, 200, WireCodec.encodeRoom(mapper.view(service.get(id))));
-            return;
+        if (!allowed(exchange, "POST")) return;
+        switch (action) {
+            case "presence" -> presence(exchange, id);
+            case "join" -> join(exchange, id);
+            case "moves" -> move(exchange, id);
+            default -> resign(exchange, id);
         }
-        switch (parts[3]) {
-            case "presence" -> {
-                if (!allowed(exchange, "POST")) return;
-                fields(exchange, Set.of());
-                send(exchange, 200, WireCodec.encodePresence(mapper.view(service.presence(id, credential(exchange)))));
-            }
-            case "join" -> {
-                if (!allowed(exchange, "POST")) return;
-                Map<String, String> fields = fields(exchange, Set.of("player"));
-                send(exchange, 200, WireCodec.encodeSession(mapper.view(service.join(id, fields.get("player")))));
-            }
-            case "moves" -> {
-                if (!allowed(exchange, "POST")) return;
-                Map<String, String> fields = fields(exchange, Set.of("from", "to", "promotion", "version"));
-                send(exchange, 200, WireCodec.encodeRoom(mapper.view(service.move(id, credential(exchange), version(fields),
-                        fields.get("from"), fields.get("to"), fields.get("promotion")))));
-            }
-            case "resign" -> {
-                if (!allowed(exchange, "POST")) return;
-                Map<String, String> fields = fields(exchange, Set.of("version"));
-                send(exchange, 200, WireCodec.encodeRoom(mapper.view(service.resign(id, credential(exchange), version(fields)))));
-            }
-            default -> error(exchange, 404, "Ruta no encontrada");
-        }
+    }
+
+    private void presence(HttpExchange exchange, String id) throws IOException {
+        fields(exchange, Set.of());
+        send(exchange, 200, WireCodec.encodePresence(mapper.view(service.presence(id, credential(exchange)))));
+    }
+
+    private void join(HttpExchange exchange, String id) throws IOException {
+        String player = fields(exchange, Set.of("player")).get("player");
+        send(exchange, 200, WireCodec.encodeSession(mapper.view(service.join(id, player))));
+    }
+
+    private void move(HttpExchange exchange, String id) throws IOException {
+        Map<String, String> fields = fields(exchange, Set.of("from", "to", "promotion", "version"));
+        MoveOrder order = new MoveOrder(fields.get("from"), fields.get("to"), fields.get("promotion"));
+        send(exchange, 200, WireCodec.encodeRoom(mapper.view(service.move(claim(exchange, id, fields), order))));
+    }
+
+    private void resign(HttpExchange exchange, String id) throws IOException {
+        Map<String, String> fields = fields(exchange, Set.of("version"));
+        send(exchange, 200, WireCodec.encodeRoom(mapper.view(service.resign(claim(exchange, id, fields)))));
     }
 
     private Map<String, String> fields(HttpExchange exchange, Set<String> allowedKeys) throws IOException {
@@ -134,6 +147,10 @@ public final class HttpChessServer implements AutoCloseable {
         Map<String, String> fields = WireCodec.decodeFields(text);
         if (!allowedKeys.containsAll(fields.keySet())) throw new IllegalArgumentException("Hay campos desconocidos");
         return fields;
+    }
+
+    private TurnClaim claim(HttpExchange exchange, String id, Map<String, String> fields) {
+        return new TurnClaim(id, credential(exchange), version(fields));
     }
 
     private long version(Map<String, String> fields) {

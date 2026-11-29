@@ -4,8 +4,10 @@ import software.ulpgc.chess.contract.PresenceView.OpponentPresence;
 import software.ulpgc.chess.contract.RoomView;
 import software.ulpgc.chess.contract.SessionView;
 import software.ulpgc.chess.frontend.architecture.ports.ChessBackend;
+import software.ulpgc.chess.frontend.architecture.ports.MoveOrder;
 import software.ulpgc.chess.frontend.architecture.ports.SessionStore;
 import software.ulpgc.chess.frontend.architecture.ports.SessionStore.PlayerSession;
+import software.ulpgc.chess.frontend.architecture.ports.Turn;
 
 import java.util.HashMap;
 import java.util.List;
@@ -86,14 +88,15 @@ public final class ChessController {
     public CompletableFuture<Void> move(String from, String to, String promotion) {
         PlayerSession session = requireActiveSession();
         if (!view().canPlay()) throw new IllegalStateException("No puedes mover con el turno actual. Espera tu turno o actualiza la sala.");
-        return service.move(current.id(), session.token(), from, to,
-                promotion == null ? "" : promotion, current.version()).thenAccept(updated -> current = updated);
+        return service.move(turnOf(session), new MoveOrder(from, to, promotion)).thenAccept(updated -> current = updated);
     }
 
     public CompletableFuture<Void> resign() {
         PlayerSession session = requireActiveSession();
-        return service.resign(current.id(), session.token(), current.version()).thenAccept(updated -> current = updated);
+        return service.resign(turnOf(session)).thenAccept(updated -> current = updated);
     }
+
+    private Turn turnOf(PlayerSession session) { return new Turn(current.id(), session.token(), current.version()); }
 
     public void replayAt(int index) {
         if (current == null || index < 0 || index > current.moves().size())

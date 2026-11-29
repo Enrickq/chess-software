@@ -13,6 +13,6 @@ public interface ChessBackend {
     CompletableFuture<PresenceView> presence(String id, String token);
     CompletableFuture<SessionView> create(String player);
     CompletableFuture<SessionView> join(String id, String player);
-    CompletableFuture<RoomView> move(String id, String token, String from, String to, String promotion, long version);
-    CompletableFuture<RoomView> resign(String id, String token, long version);
+    CompletableFuture<RoomView> move(Turn turn, MoveOrder order);
+    CompletableFuture<RoomView> resign(Turn turn);
 }

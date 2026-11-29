@@ -7,6 +7,8 @@ import software.ulpgc.chess.contract.RoomView;
 import software.ulpgc.chess.contract.SessionView;
 import software.ulpgc.chess.frontend.architecture.usecases.ChessController;
 import software.ulpgc.chess.frontend.architecture.ports.ChessBackend;
+import software.ulpgc.chess.frontend.architecture.ports.MoveOrder;
+import software.ulpgc.chess.frontend.architecture.ports.Turn;
 import software.ulpgc.chess.frontend.architecture.ports.ServiceException;
 
 import java.util.List;
@@ -246,17 +248,20 @@ class ChessControllerTest {
             this.player = player;
             return CompletableFuture.completedFuture(new SessionView(current, "other-token", "Black"));
         }
-        @Override public CompletableFuture<RoomView> move(String id, String token, String from, String to, String promotion, long version) {
+        @Override public CompletableFuture<RoomView> move(Turn turn, MoveOrder order) {
             moveCalls++;
-            this.token = token;
-            this.version = version;
-            this.move = from + to;
+            this.token = turn.token();
+            this.version = turn.version();
+            long version = turn.version();
+            this.move = order.from() + order.to();
             String nextTurn = current.fen().split(" ")[1].equals("w") ? "b" : "w";
             current = ChessControllerTest.room("ACTIVE", version + 1, List.of(), nextTurn);
             return CompletableFuture.completedFuture(current);
         }
-        @Override public CompletableFuture<RoomView> resign(String id, String token, long version) {
+        @Override public CompletableFuture<RoomView> resign(Turn turn) {
             resignCalls++;
+            String token = turn.token();
+            long version = turn.version();
             this.token = token;
             this.version = version;
             current = ChessControllerTest.room(token.equals("private-token") ? "BLACK_WON" : "WHITE_WON", version + 1, List.of(), current.fen().split(" ")[1]);

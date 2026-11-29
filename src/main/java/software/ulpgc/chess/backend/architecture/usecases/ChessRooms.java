@@ -1,8 +1,10 @@
 package software.ulpgc.chess.backend.architecture.usecases;
 
+import software.ulpgc.chess.backend.architecture.model.MoveOrder;
 import software.ulpgc.chess.backend.architecture.model.Room;
 import software.ulpgc.chess.backend.architecture.model.RoomPresence;
 import software.ulpgc.chess.backend.architecture.model.Seat;
+import software.ulpgc.chess.backend.architecture.model.TurnClaim;
 import software.ulpgc.chess.backend.architecture.ports.ChessUseCases;
 import software.ulpgc.chess.backend.architecture.ports.RoomRepository;
 import software.ulpgc.chess.core.domain.MoveRules;
@@ -42,11 +44,7 @@ public final class ChessRooms implements ChessUseCases {
 
     @Override public synchronized Seat join(String id, String player) { return joinRoom.execute(id, player); }
 
-    @Override public synchronized Room move(String id, String token, long version, String from, String to, String promotion) {
-        return makeMove.execute(id, token, version, from, to, promotion);
-    }
+    @Override public synchronized Room move(TurnClaim claim, MoveOrder order) { return makeMove.execute(claim, order); }
 
-    @Override public synchronized Room resign(String id, String token, long version) {
-        return resign.execute(id, token, version);
-    }
+    @Override public synchronized Room resign(TurnClaim claim) { return resign.execute(claim); }
 }
