@@ -1,6 +1,7 @@
 package software.ulpgc.chess.backend.architecture.usecases;
 
 import software.ulpgc.chess.backend.architecture.model.Room;
+import software.ulpgc.chess.backend.architecture.model.TurnClaim;
 import software.ulpgc.chess.core.model.Color;
 
 public final class Resign {
@@ -14,11 +15,11 @@ public final class Resign {
         this.presence = presence;
     }
 
-    public Room execute(String roomId, String token, long version) {
-        Room room = registry.find(roomId);
-        Color color = access.playerOf(room, token, version);
+    public Room execute(TurnClaim claim) {
+        Room room = registry.find(claim.roomId());
+        Color color = access.playerOf(room, claim.token(), claim.version());
         Room resigned = registry.save(room.resignedBy(color));
-        presence.forget(roomId);
+        presence.forget(claim.roomId());
         return resigned;
     }
 }

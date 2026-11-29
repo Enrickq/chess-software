@@ -5,7 +5,9 @@ import software.ulpgc.chess.contract.RoomView;
 import software.ulpgc.chess.contract.SessionView;
 import software.ulpgc.chess.contract.WireCodec;
 import software.ulpgc.chess.frontend.architecture.ports.ChessBackend;
+import software.ulpgc.chess.frontend.architecture.ports.MoveOrder;
 import software.ulpgc.chess.frontend.architecture.ports.ServiceException;
+import software.ulpgc.chess.frontend.architecture.ports.Turn;
 
 import java.net.URI;
 import java.net.URLEncoder;
@@ -51,13 +53,13 @@ public final class HttpChessService implements ChessBackend {
     @Override public CompletableFuture<SessionView> join(String id, String player) {
         return request("POST", path(id) + "/join", Map.of("player", player), null).thenApply(WireCodec::decodeSession);
     }
-    @Override public CompletableFuture<RoomView> move(String id, String token, String from, String to, String promotion, long version) {
-        return request("POST", path(id) + "/moves",
-                Map.of("from", from, "to", to, "promotion", promotion, "version", Long.toString(version)), token)
-                .thenApply(WireCodec::decodeRoom);
+    @Override public CompletableFuture<RoomView> move(Turn turn, MoveOrder order) {
+        Map<String, String> fields = Map.of("from", order.from(), "to", order.to(), "promotion", order.promotion(),
+                "version", Long.toString(turn.version()));
+        return request("POST", path(turn.roomId()) + "/moves", fields, turn.token()).thenApply(WireCodec::decodeRoom);
     }
-    @Override public CompletableFuture<RoomView> resign(String id, String token, long version) {
-        return request("POST", path(id) + "/resign", Map.of("version", Long.toString(version)), token)
+    @Override public CompletableFuture<RoomView> resign(Turn turn) {
+        return request("POST", path(turn.roomId()) + "/resign", Map.of("version", Long.toString(turn.version())), turn.token())
                 .thenApply(WireCodec::decodeRoom);
     }
 

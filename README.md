@@ -14,14 +14,14 @@ Requisitos: JDK 27 y Maven 3.9. No hay dependencias externas en tiempo de ejecuc
 
 ```text
 mvn clean verify
-java -jar target/chess-software-1.1.0.jar --port 8080 --data data
+java -jar target/chess-software-1.2.0.jar --port 8080 --data data
 ```
 
 En otras dos terminales, un cliente por jugador:
 
 ```text
-java -cp target/chess-software-1.1.0.jar software.ulpgc.chess.frontend.infrastructure.FrontendMain --server http://127.0.0.1:8080 --session-file data/ana.chess-session
-java -cp target/chess-software-1.1.0.jar software.ulpgc.chess.frontend.infrastructure.FrontendMain --server http://127.0.0.1:8080 --session-file data/luis.chess-session
+java -cp target/chess-software-1.2.0.jar software.ulpgc.chess.frontend.infrastructure.FrontendMain --server http://127.0.0.1:8080 --session-file data/ana.chess-session
+java -cp target/chess-software-1.2.0.jar software.ulpgc.chess.frontend.infrastructure.FrontendMain --server http://127.0.0.1:8080 --session-file data/luis.chess-session
 ```
 
 1. En el cliente de Ana escribe el nombre y pulsa **Crear sala**. Copia el código.
@@ -64,8 +64,8 @@ siempre hacia dentro: la infraestructura conoce la arquitectura, nunca al revés
 flowchart LR
     subgraph infrastructure
         HTTP["adapters.http<br/>HttpChessServer"]
-        MAP["adapters<br/>RoomViewMapper"]
-        FILE["adapters.persistence<br/>FileRoomRepository"]
+        MAP["adapters.http<br/>RoomViewMapper"]
+        FILE["adapters.persistence<br/>FileRoomRepository, RoomFileFormat"]
         MAIN["BackendMain<br/>BackendFactory"]
     end
     subgraph architecture
@@ -80,7 +80,6 @@ flowchart LR
     FILE -. implementa .-> OUT
     UC --> M
     HTTP --> MAP
-    FILE --> MAP
     MAIN --> HTTP
     MAIN --> FILE
 ```
@@ -88,12 +87,12 @@ flowchart LR
 | Paquete `software.ulpgc.chess.backend…` | Clases | Papel |
 |---|---|---|
 | `architecture.model` | `Room`, `Player`, `Move`, `RoomStatus`, `Credentials`, `Seat`, `Presence`, `RoomPresence` | Modelo inmutable de salas y partidas |
+| `architecture.model` | `TurnClaim`, `MoveOrder` | Objetos de valor de las órdenes: quién juega (sala, token, versión) y qué jugada pide. `ChessUseCases.move(TurnClaim, MoveOrder)` recibe dos objetos en lugar de seis textos sueltos |
 | `architecture.ports` | `ChessUseCases` (entrada), `RoomRepository` (salida), `ChessException`, `RepositoryException` | Contratos que define la aplicación |
 | `architecture.usecases` | `CreateRoom`, `JoinRoom`, `MakeMove`, `Resign`, `CheckPresence`, `ChessRooms` | Un caso de uso por clase; `ChessRooms` implementa el puerto de entrada y serializa las órdenes |
 | `architecture.usecases` | `RoomRegistry`, `PlayerCredentials`, `GameAccess`, `PresenceTracker` | Colaboradores: salas en memoria, credenciales, permisos de juego y actividad |
-| `infrastructure.adapters.http` | `HttpChessServer` | Adaptador de entrada: traduce peticiones HTTP a llamadas a `ChessUseCases` |
-| `infrastructure.adapters.persistence` | `FileRoomRepository` | Adaptador de salida: implementa `RoomRepository` con archivos |
-| `infrastructure.adapters` | `RoomViewMapper` | Traduce entre el modelo y el contrato; el modelo no conoce el transporte |
+| `infrastructure.adapters.http` | `HttpChessServer`, `RoomViewMapper` | Adaptador de entrada: un método por ruta que traduce la petición a `ChessUseCases`; `RoomViewMapper` convierte el modelo al contrato |
+| `infrastructure.adapters.persistence` | `FileRoomRepository`, `RoomFileFormat` | Adaptador de salida: implementa `RoomRepository` con archivos en un formato propio, independiente del contrato HTTP |
 | `infrastructure` | `BackendMain`, `BackendFactory` | Raíz de composición: único lugar donde se eligen adaptadores y se inyectan por constructor |
 
 Los casos de uso no dependen del servidor HTTP ni del formato de archivo. Para probarlos, `ChessRoomsTest` sustituye
@@ -104,11 +103,13 @@ Los casos de uso no dependen del servidor HTTP ni del formato de archivo. Para p
 | Paquete `software.ulpgc.chess.frontend…` | Clases | Papel |
 |---|---|---|
 | `architecture.usecases` | `ChessController` | Casos de uso de interacción: crear, unirse, observar, mover, abandonar, reanudar y recorrer el histórico |
-| `architecture.ports` | `ChessBackend`, `SessionStore`, `ServiceException` | Puerto de servicio hacia el backend y puerto del perfil local |
+| `architecture.ports` | `ChessBackend`, `SessionStore`, `ServiceException`, `Turn`, `MoveOrder` | Puerto de servicio hacia el backend, puerto del perfil local y objetos de valor de cada jugada |
 | `infrastructure.adapters.http` | `HttpChessService` | Implementa `ChessBackend` con `HttpClient.sendAsync` y `CompletableFuture` |
 | `infrastructure.adapters.local` | `FileSessionStore` | Implementa `SessionStore` en un archivo `.chess-session` |
-| `infrastructure.adapters.swing` | `ChessPanel`, `BoardPanel`, `RoomFilter` | UI como adaptador de entrada; solo llama a `ChessController` |
-| `infrastructure` | `FrontendMain` | Raíz de composición del cliente |
+| `infrastructure.adapters.swing` | `ChessPanel`, `ChessPanelActions`, `Requests`, `MoveInput` | `ChessPanel` solo compone la ventana; `ChessPanelActions` conecta botones con `ChessController`, `Requests` gestiona las peticiones asíncronas y `MoveInput` la selección de casillas y la promoción |
+| `infrastructure.adapters.swing` | `Lobby`, `RoomBrowser`, `GameArea`, `RoomDetails`, `Replay`, `HeaderBar`, `MessageBar`, `BoardPanel` | Una clase por zona de la ventana, cada una con sus propios componentes |
+| `infrastructure.adapters.swing` | `ViewText`, `RoomStatusText`, `RoomFilter`, `RoomCell`, `PromotionDialog`, `Theme` | Textos de la vista, filtro y celda de la lista de salas, diálogo de promoción y estilos comunes |
+| `infrastructure` | `FrontendMain`, `FrontendOptions` | Raíz de composición del cliente y lectura de sus argumentos |
 
 La UI no construye peticiones de red. `ChessControllerTest` y `SwingPresentationTest` sustituyen `HttpChessService`
 por dobles de prueba (`FakeService`, `NoNetworkService`) que implementan el mismo puerto.
@@ -165,8 +166,12 @@ Los errores llevan una clave `error` con el mensaje. Las consultas públicas nun
 `Room` es inmutable: `seat`, `play` y `resignedBy` devuelven una sala nueva con la versión incrementada. Así el
 histórico completo queda dentro de la propia sala.
 
-**Persistencia.** `FileRoomRepository` guarda un archivo `data/<id>.room` por sala, con `schema=1`, la sala codificada
-con `WireCodec` y los dos hashes. Escribe primero un temporal y lo mueve de forma atómica, de modo que un fallo no deja
+**Persistencia.** `FileRoomRepository` guarda un archivo `data/<id>.room` por sala. `RoomFileFormat` escribe ese archivo
+en un formato propio (`schema=2`): datos de la sala, una entrada `move.N.*` por jugada y los dos hashes. No reutiliza
+`WireCodec`, así que cambiar el contrato HTTP no afecta a las partidas guardadas, y al revés. Las partidas guardadas con la
+versión 1.1.0 (`schema=1`) no se cargan: hay que vaciar `data/` antes de arrancar.
+
+`FileRoomRepository` escribe primero un temporal y lo mueve de forma atómica, de modo que un fallo no deja
 una partida a medias. Al arrancar, `RoomRegistry` carga todas las salas. Si un archivo está dañado el backend no
 arranca, en lugar de perder la partida en silencio. `data/` está en `.gitignore`.
 
@@ -252,4 +257,4 @@ scripts/           arranque en PowerShell
 ```
 
 Ramas: `main` (versión evaluable), `develop` (integración) y una rama `feature/NN-…` por funcionalidad, con tags
-`milestone-01` a `milestone-04`, `v1.0.0` y `v1.1.0`.
+`milestone-01` a `milestone-04`, `v1.0.0`, `v1.1.0` y `v1.2.0`.
