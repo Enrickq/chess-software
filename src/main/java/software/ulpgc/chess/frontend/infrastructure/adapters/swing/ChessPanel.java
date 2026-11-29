@@ -18,7 +18,6 @@ import java.util.concurrent.CompletionException;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
 
-/** Swing input adapter. Construction and loadView are offline and can be rendered headlessly. */
 public final class ChessPanel extends JPanel {
     private static final Color INK = new Color(25, 47, 56);
     private static final Color TEAL = new Color(27, 112, 103);
@@ -92,14 +91,12 @@ public final class ChessPanel extends JPanel {
         loadView();
     }
 
-    /** Starts HTTP polling; call only when opening the interactive window. */
     public void startPolling() {
         execute(() -> controller.listRooms().thenCompose(ignored -> controller.refresh()), "Conectado. Elige una sala o crea la tuya.");
         timer.start();
     }
     public void stopPolling() { timer.stop(); }
 
-    /** Refreshes visible components from already loaded use-case state, without network access. */
     public void loadView() {
         updating = true;
         try {
@@ -185,7 +182,6 @@ public final class ChessPanel extends JPanel {
         board.display(view.fen(), reversed, last == null ? null : last.from(), last == null ? null : last.to());
     }
 
-    /** Supplies factual context when presenting a snapshot loaded outside the interactive window. */
     public void loadView(String connectionStatus, String notice) {
         loadView();
         connection.setText(connectionStatus);

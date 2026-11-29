@@ -14,7 +14,6 @@ public record Square(File file, Rank rank) {
         return of(value.charAt(0) - 'a' + 1, value.charAt(1) - '0');
     }
 
-    /** Coordenadas de ajedrez: ambas entre 1 y 8, inclusive. */
     public static Square of(int i, int j) {
         if (i < 1 || i > 8 || j < 1 || j > 8)
             throw new IllegalArgumentException("Coordenadas fuera del tablero");

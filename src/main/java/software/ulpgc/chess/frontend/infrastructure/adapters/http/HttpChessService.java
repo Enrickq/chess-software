@@ -19,7 +19,6 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
 
-/** Java's standard HTTP adapter. Requests and decoding complete asynchronously. */
 public final class HttpChessService implements ChessBackend {
     private final URI base;
     private final HttpClient client;

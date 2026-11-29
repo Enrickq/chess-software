@@ -4,7 +4,6 @@ import software.ulpgc.chess.core.model.*;
 import java.util.HashMap;
 import java.util.Map;
 
-/** Subconjunto explicito: movimiento ordinario, jaque y promocion; sin enroque ni captura al paso. */
 public final class MoveRules {
     public Position move(Position position, Square from, Square to, Piece promotion) {
         Board board = position.board();

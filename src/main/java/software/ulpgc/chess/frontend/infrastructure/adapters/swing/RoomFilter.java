@@ -6,7 +6,6 @@ import java.text.Normalizer;
 import java.util.Locale;
 import java.util.regex.Pattern;
 
-/** Filters the room catalogue using the criteria of the desktop view. */
 record RoomFilter(String query, Status status) {
     private static final Pattern MARKS = Pattern.compile("\\p{M}+");
 

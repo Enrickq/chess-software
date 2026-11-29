@@ -7,7 +7,6 @@ import software.ulpgc.chess.contract.SessionView;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
-/** Outbound port: interaction use cases know neither HTTP nor Swing. */
 public interface ChessBackend {
     CompletableFuture<List<RoomView>> rooms();
     CompletableFuture<RoomView> room(String id);

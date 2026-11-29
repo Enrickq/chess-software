@@ -12,7 +12,6 @@ import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.util.function.Consumer;
 
-/** Paints the professor's Board model; chess rules remain on the server. */
 public final class BoardPanel extends JPanel {
     private static final Color LIGHT = new Color(239, 231, 211);
     private static final Color DARK = new Color(104, 139, 128);

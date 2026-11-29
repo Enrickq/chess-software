@@ -12,7 +12,6 @@ import java.util.Optional;
 import java.util.Properties;
 import java.util.UUID;
 
-/** One opt-in local profile, bound to the configured server. */
 public final class FileSessionStore implements SessionStore {
     private final Path file;
     private final URI server;
@@ -68,7 +67,7 @@ public final class FileSessionStore implements SessionStore {
         } finally {
             if (temporary != null) {
                 try { Files.deleteIfExists(temporary); }
-                catch (IOException ignored) { /* A temporary file may remain after a disk failure. */ }
+                catch (IOException ignored) { }
             }
         }
     }

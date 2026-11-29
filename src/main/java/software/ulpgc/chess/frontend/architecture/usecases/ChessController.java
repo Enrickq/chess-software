@@ -13,9 +13,6 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 
-/** Input use cases, independent of the UI and communication adapter.
- * The caller serializes operations and waits for their completion before reading or changing state.
- */
 public final class ChessController {
     public static final String INITIAL_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
     private final ChessBackend service;
@@ -106,7 +103,6 @@ public final class ChessController {
 
     public void live() { replayIndex = -1; }
 
-    /** Safe, immutable presentation data. Player tokens never enter the view. */
     public View view() {
         if (current == null) return new View(null, "", true, 0, INITIAL_FEN, OpponentPresence.UNKNOWN);
         PlayerSession session = sessions.get(current.id());

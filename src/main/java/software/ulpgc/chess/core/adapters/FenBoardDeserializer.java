@@ -7,7 +7,6 @@ import software.ulpgc.chess.core.ports.BoardDeserializer;
 import java.util.HashMap;
 import java.util.Map;
 
-/** Completa la descomposicion por filas propuesta en la clase de serializacion. */
 public final class FenBoardDeserializer implements BoardDeserializer {
     @Override public Board deserialize(String value) {
         if (value == null || value.isBlank()) throw new IllegalArgumentException("FEN vacio");
