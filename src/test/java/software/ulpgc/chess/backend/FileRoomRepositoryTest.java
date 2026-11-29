@@ -32,6 +32,8 @@ class FileRoomRepositoryTest {
         assertFalse(persisted.contains(white.token()));
         assertFalse(persisted.contains(black.token()));
         assertTrue(persisted.contains("whiteTokenHash"));
+        assertTrue(persisted.contains("schema=2"));
+        assertFalse(persisted.contains("room="), "la persistencia no reutiliza el formato del contrato HTTP");
         ChessUseCases restarted = BackendFactory.service(new FileRoomRepository(directory));
         assertEquals(moved, restarted.get(moved.id()));
         Room reply = restarted.move(new TurnClaim(moved.id(), black.token(), 2), new MoveOrder("e7", "e5", null));
@@ -46,7 +48,7 @@ class FileRoomRepositoryTest {
         ChessUseCases service = BackendFactory.service(new FileRoomRepository(directory));
         Seat created = service.create("Ana");
         Path file = directory.resolve(created.room().id() + ".room");
-        Files.writeString(file, "schema=1\nroom=invalid\n", StandardCharsets.UTF_8);
+        Files.writeString(file, "schema=2\nid=" + created.room().id() + "\n", StandardCharsets.UTF_8);
         assertThrows(RepositoryException.class, () -> BackendFactory.service(new FileRoomRepository(directory)));
         assertTrue(Files.exists(file));
     }

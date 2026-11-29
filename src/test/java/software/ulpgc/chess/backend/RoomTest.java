@@ -1,8 +1,10 @@
 package software.ulpgc.chess.backend;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
 import software.ulpgc.chess.backend.architecture.model.*;
-import software.ulpgc.chess.backend.infrastructure.adapters.RoomViewMapper;
+import software.ulpgc.chess.backend.infrastructure.adapters.http.RoomViewMapper;
+import software.ulpgc.chess.backend.infrastructure.adapters.persistence.FileRoomRepository;
 import software.ulpgc.chess.core.adapters.FenPositionDeserializer;
 import software.ulpgc.chess.core.domain.MoveRules;
 import software.ulpgc.chess.core.model.Color;
@@ -10,6 +12,7 @@ import software.ulpgc.chess.core.model.Piece;
 import software.ulpgc.chess.core.model.Position;
 import software.ulpgc.chess.core.model.Square;
 
+import java.nio.file.Path;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -37,17 +40,19 @@ class RoomTest {
         assertEquals(3, finished.version());
     }
 
+    @TempDir Path directory;
+
     @Test
-    void mapperRoundTripKeepsHistoryPromotionsAndCredentials() {
+    void persistenceRoundTripKeepsHistoryPromotionsAndCredentials() {
         Position promotion = new FenPositionDeserializer()
                 .deserialize("k7/4P3/8/8/8/8/8/4K3 w - - 0 1");
         Room room = new Room("id", ana, luis, RoomStatus.ACTIVE, promotion, 1, NOW, List.of(),
                 new Credentials("white-hash", "black-hash"));
         Room promoted = room.play(move(room, "e7", "e8", Optional.of(Piece.WhiteKnight)));
-        RoomViewMapper mapper = new RoomViewMapper();
+        new FileRoomRepository(directory).save(promoted);
 
-        assertEquals("n", mapper.view(promoted).moves().get(0).promotion());
-        assertEquals(promoted.moves(), mapper.room(mapper.view(promoted), promoted.credentials()).moves());
+        assertEquals("n", new RoomViewMapper().view(promoted).moves().get(0).promotion());
+        assertEquals(List.of(promoted), new FileRoomRepository(directory).findAll());
     }
 
     private Move move(Room room, String from, String to, Optional<Piece> promotion) {

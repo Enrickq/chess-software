@@ -7,7 +7,6 @@ import software.ulpgc.chess.backend.architecture.model.TurnClaim;
 import software.ulpgc.chess.backend.architecture.ports.ChessException;
 import software.ulpgc.chess.backend.architecture.ports.ChessUseCases;
 import software.ulpgc.chess.backend.architecture.ports.RepositoryException;
-import software.ulpgc.chess.backend.infrastructure.adapters.RoomViewMapper;
 import software.ulpgc.chess.contract.WireCodec;
 
 import java.io.IOException;
