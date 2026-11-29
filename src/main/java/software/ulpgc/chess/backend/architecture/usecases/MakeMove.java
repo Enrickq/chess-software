@@ -1,7 +1,9 @@
 package software.ulpgc.chess.backend.architecture.usecases;
 
 import software.ulpgc.chess.backend.architecture.model.Move;
+import software.ulpgc.chess.backend.architecture.model.MoveOrder;
 import software.ulpgc.chess.backend.architecture.model.Room;
+import software.ulpgc.chess.backend.architecture.model.TurnClaim;
 import software.ulpgc.chess.backend.architecture.ports.ChessException;
 import software.ulpgc.chess.core.domain.MoveRules;
 import software.ulpgc.chess.core.model.Color;
@@ -30,20 +32,20 @@ public final class MakeMove {
         this.clock = clock;
     }
 
-    public Room execute(String roomId, String token, long version, String from, String to, String promotion) {
-        Room room = registry.find(roomId);
-        Color color = access.playerOf(room, token, version);
+    public Room execute(TurnClaim claim, MoveOrder order) {
+        Room room = registry.find(claim.roomId());
+        Color color = access.playerOf(room, claim.token(), claim.version());
         if (room.turn() != color) throw new ChessException(CONFLICT, "No es tu turno");
-        Room played = registry.save(room.play(move(room, color, from, to, promotion)));
-        presence.seen(roomId, color);
+        Room played = registry.save(room.play(move(room, color, order)));
+        presence.seen(claim.roomId(), color);
         return played;
     }
 
-    private Move move(Room room, Color color, String from, String to, String promotion) {
+    private Move move(Room room, Color color, MoveOrder order) {
         try {
-            Square origin = Square.of(from);
-            Square destination = Square.of(to);
-            Optional<Piece> promoted = promotion(promotion, color);
+            Square origin = Square.of(order.from());
+            Square destination = Square.of(order.to());
+            Optional<Piece> promoted = promotion(order.promotion(), color);
             var position = rules.move(room.position(), origin, destination, promoted.orElse(null));
             return new Move(room.moves().size() + 1, origin, destination, promoted,
                     room.player(color), position, clock.instant());

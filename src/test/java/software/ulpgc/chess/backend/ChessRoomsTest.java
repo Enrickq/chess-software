@@ -1,9 +1,11 @@
 package software.ulpgc.chess.backend;
 
 import org.junit.jupiter.api.Test;
+import software.ulpgc.chess.backend.architecture.model.MoveOrder;
 import software.ulpgc.chess.backend.architecture.model.Room;
 import software.ulpgc.chess.backend.architecture.model.RoomStatus;
 import software.ulpgc.chess.backend.architecture.model.Seat;
+import software.ulpgc.chess.backend.architecture.model.TurnClaim;
 import software.ulpgc.chess.backend.architecture.ports.ChessException;
 import software.ulpgc.chess.backend.architecture.ports.ChessUseCases;
 import software.ulpgc.chess.backend.architecture.ports.RepositoryException;
@@ -35,19 +37,19 @@ class ChessRoomsTest {
         assertEquals(Color.Black, black.color());
         assertEquals(RoomStatus.ACTIVE, black.room().status());
         assertNotEquals(white.token(), black.token());
-        Room moved = service.move(white.room().id(), white.token(), 1, "e2", "e4", null);
+        Room moved = service.move(new TurnClaim(white.room().id(), white.token(), 1), new MoveOrder("e2", "e4", null));
         assertEquals(2, moved.version());
         assertEquals(1, moved.moves().size());
         assertEquals("Ana", moved.moves().get(0).player().name());
         assertEquals(Square.of("e4"), moved.moves().get(0).to());
-        Room reply = service.move(moved.id(), black.token(), 2, "e7", "e5", "");
+        Room reply = service.move(new TurnClaim(moved.id(), black.token(), 2), new MoveOrder("e7", "e5", ""));
         assertEquals(3, reply.version());
-        Room resigned = service.resign(reply.id(), black.token(), 3);
+        Room resigned = service.resign(new TurnClaim(reply.id(), black.token(), 3));
         assertEquals(RoomStatus.WHITE_WON, resigned.status());
         assertEquals(4, resigned.version());
         assertEquals(resigned, service.list().get(0));
         assertKind(ChessException.Kind.CONFLICT,
-                () -> service.move(reply.id(), white.token(), 4, "g1", "f3", null));
+                () -> service.move(new TurnClaim(reply.id(), white.token(), 4), new MoveOrder("g1", "f3", null)));
     }
 
     @Test
@@ -56,13 +58,13 @@ class ChessRoomsTest {
         Seat white = service.create("Ana");
         Seat black = service.join(white.room().id(), "Luis");
         String id = white.room().id();
-        assertKind(ChessException.Kind.FORBIDDEN, () -> service.move(id, "unknown", 1, "e2", "e4", null));
-        assertKind(ChessException.Kind.FORBIDDEN, () -> service.resign(id, null, 1));
-        assertKind(ChessException.Kind.CONFLICT, () -> service.move(id, black.token(), 1, "e7", "e5", null));
-        assertKind(ChessException.Kind.CONFLICT, () -> service.move(id, white.token(), 0, "e2", "e4", null));
-        assertKind(ChessException.Kind.INVALID, () -> service.move(id, white.token(), 1, "e2", "e5", null));
-        assertKind(ChessException.Kind.INVALID, () -> service.move(id, white.token(), 1, "none", "e5", null));
-        assertKind(ChessException.Kind.INVALID, () -> service.move(id, white.token(), 1, "e2", "e4", "k"));
+        assertKind(ChessException.Kind.FORBIDDEN, () -> service.move(new TurnClaim(id, "unknown", 1), new MoveOrder("e2", "e4", null)));
+        assertKind(ChessException.Kind.FORBIDDEN, () -> service.resign(new TurnClaim(id, null, 1)));
+        assertKind(ChessException.Kind.CONFLICT, () -> service.move(new TurnClaim(id, black.token(), 1), new MoveOrder("e7", "e5", null)));
+        assertKind(ChessException.Kind.CONFLICT, () -> service.move(new TurnClaim(id, white.token(), 0), new MoveOrder("e2", "e4", null)));
+        assertKind(ChessException.Kind.INVALID, () -> service.move(new TurnClaim(id, white.token(), 1), new MoveOrder("e2", "e5", null)));
+        assertKind(ChessException.Kind.INVALID, () -> service.move(new TurnClaim(id, white.token(), 1), new MoveOrder("none", "e5", null)));
+        assertKind(ChessException.Kind.INVALID, () -> service.move(new TurnClaim(id, white.token(), 1), new MoveOrder("e2", "e4", "k")));
         assertEquals(black.room(), service.get(id));
     }
 
@@ -81,9 +83,9 @@ class ChessRoomsTest {
         repository.fail = false;
         Seat black = service.join(white.room().id(), "Luis");
         repository.fail = true;
-        assertThrows(RepositoryException.class, () -> service.move(white.room().id(), white.token(), 1, "e2", "e4", null));
+        assertThrows(RepositoryException.class, () -> service.move(new TurnClaim(white.room().id(), white.token(), 1), new MoveOrder("e2", "e4", null)));
         assertEquals(black.room(), service.get(white.room().id()));
-        assertThrows(RepositoryException.class, () -> service.resign(white.room().id(), white.token(), 1));
+        assertThrows(RepositoryException.class, () -> service.resign(new TurnClaim(white.room().id(), white.token(), 1)));
         assertEquals(black.room(), service.get(white.room().id()));
     }
 
@@ -115,7 +117,7 @@ class ChessRoomsTest {
         assertKind(ChessException.Kind.NOT_FOUND, () -> service.get("missing"));
         Seat white = service.create("Ana");
         assertKind(ChessException.Kind.CONFLICT, () -> service.join(white.room().id(), "ana"));
-        assertKind(ChessException.Kind.CONFLICT, () -> service.resign(white.room().id(), white.token(), 0));
+        assertKind(ChessException.Kind.CONFLICT, () -> service.resign(new TurnClaim(white.room().id(), white.token(), 0)));
         service.join(white.room().id(), "Luis");
         assertKind(ChessException.Kind.CONFLICT, () -> service.join(white.room().id(), "Pedro"));
     }

@@ -10,6 +10,8 @@ import software.ulpgc.chess.frontend.infrastructure.adapters.swing.BoardPanel;
 import software.ulpgc.chess.frontend.infrastructure.adapters.swing.ChessPanel;
 import software.ulpgc.chess.frontend.architecture.usecases.ChessController;
 import software.ulpgc.chess.frontend.architecture.ports.ChessBackend;
+import software.ulpgc.chess.frontend.architecture.ports.MoveOrder;
+import software.ulpgc.chess.frontend.architecture.ports.Turn;
 
 import javax.swing.*;
 import java.awt.*;
@@ -336,7 +338,7 @@ class SwingPresentationTest {
         }
         @Override public CompletableFuture<SessionView> create(String player) { throw called(); }
         @Override public CompletableFuture<SessionView> join(String id, String player) { throw called(); }
-        @Override public CompletableFuture<RoomView> move(String id, String token, String from, String to, String promotion, long version) { throw called(); }
-        @Override public CompletableFuture<RoomView> resign(String id, String token, long version) { throw called(); }
+        @Override public CompletableFuture<RoomView> move(Turn turn, MoveOrder order) { throw called(); }
+        @Override public CompletableFuture<RoomView> resign(Turn turn) { throw called(); }
     }
 }

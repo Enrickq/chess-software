@@ -4,8 +4,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import software.ulpgc.chess.backend.infrastructure.BackendFactory;
 import software.ulpgc.chess.backend.infrastructure.adapters.persistence.FileRoomRepository;
+import software.ulpgc.chess.backend.architecture.model.MoveOrder;
 import software.ulpgc.chess.backend.architecture.model.Room;
 import software.ulpgc.chess.backend.architecture.model.Seat;
+import software.ulpgc.chess.backend.architecture.model.TurnClaim;
 import software.ulpgc.chess.backend.architecture.ports.ChessUseCases;
 import software.ulpgc.chess.backend.architecture.ports.RepositoryException;
 
@@ -24,7 +26,7 @@ class FileRoomRepositoryTest {
         ChessUseCases original = BackendFactory.service(new FileRoomRepository(directory));
         Seat white = original.create("María");
         Seat black = original.join(white.room().id(), "Iván");
-        Room moved = original.move(white.room().id(), white.token(), 1, "e2", "e4", null);
+        Room moved = original.move(new TurnClaim(white.room().id(), white.token(), 1), new MoveOrder("e2", "e4", null));
         Path file = directory.resolve(moved.id() + ".room");
         String persisted = Files.readString(file, StandardCharsets.UTF_8);
         assertFalse(persisted.contains(white.token()));
@@ -32,7 +34,7 @@ class FileRoomRepositoryTest {
         assertTrue(persisted.contains("whiteTokenHash"));
         ChessUseCases restarted = BackendFactory.service(new FileRoomRepository(directory));
         assertEquals(moved, restarted.get(moved.id()));
-        Room reply = restarted.move(moved.id(), black.token(), 2, "e7", "e5", null);
+        Room reply = restarted.move(new TurnClaim(moved.id(), black.token(), 2), new MoveOrder("e7", "e5", null));
         assertEquals(2, reply.moves().size());
         assertEquals("Iván", reply.moves().get(1).player().name());
         assertEquals(reply, BackendFactory.service(new FileRoomRepository(directory)).get(moved.id()));

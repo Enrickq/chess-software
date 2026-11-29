@@ -14,6 +14,8 @@ import software.ulpgc.chess.contract.SessionView;
 import software.ulpgc.chess.contract.WireCodec;
 import software.ulpgc.chess.frontend.infrastructure.adapters.http.HttpChessService;
 import software.ulpgc.chess.frontend.architecture.usecases.ChessController;
+import software.ulpgc.chess.frontend.architecture.ports.MoveOrder;
+import software.ulpgc.chess.frontend.architecture.ports.Turn;
 import software.ulpgc.chess.frontend.architecture.ports.ServiceException;
 
 import java.io.IOException;
@@ -71,7 +73,7 @@ class HttpChessServiceTest {
             reply(exchange, 200, WireCodec.encodeRoom(room));
         });
         server.start();
-        RoomView result = await(service.move("room-one", "private", "e7", "e8", "n", 3));
+        RoomView result = await(service.move(new Turn("room-one", "private", 3), new MoveOrder("e7", "e8", "n")));
         assertEquals("private", token.get());
         assertEquals(Map.of("from", "e7", "to", "e8", "promotion", "n", "version", "3"), fields.get());
         assertEquals(4, result.version());

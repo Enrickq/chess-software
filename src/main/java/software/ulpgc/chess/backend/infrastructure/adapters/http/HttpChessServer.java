@@ -2,6 +2,8 @@ package software.ulpgc.chess.backend.infrastructure.adapters.http;
 
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
+import software.ulpgc.chess.backend.architecture.model.MoveOrder;
+import software.ulpgc.chess.backend.architecture.model.TurnClaim;
 import software.ulpgc.chess.backend.architecture.ports.ChessException;
 import software.ulpgc.chess.backend.architecture.ports.ChessUseCases;
 import software.ulpgc.chess.backend.architecture.ports.RepositoryException;
@@ -109,13 +111,13 @@ public final class HttpChessServer implements AutoCloseable {
             case "moves" -> {
                 if (!allowed(exchange, "POST")) return;
                 Map<String, String> fields = fields(exchange, Set.of("from", "to", "promotion", "version"));
-                send(exchange, 200, WireCodec.encodeRoom(mapper.view(service.move(id, credential(exchange), version(fields),
-                        fields.get("from"), fields.get("to"), fields.get("promotion")))));
+                MoveOrder order = new MoveOrder(fields.get("from"), fields.get("to"), fields.get("promotion"));
+                send(exchange, 200, WireCodec.encodeRoom(mapper.view(service.move(claim(exchange, id, fields), order))));
             }
             case "resign" -> {
                 if (!allowed(exchange, "POST")) return;
                 Map<String, String> fields = fields(exchange, Set.of("version"));
-                send(exchange, 200, WireCodec.encodeRoom(mapper.view(service.resign(id, credential(exchange), version(fields)))));
+                send(exchange, 200, WireCodec.encodeRoom(mapper.view(service.resign(claim(exchange, id, fields)))));
             }
             default -> error(exchange, 404, "Ruta no encontrada");
         }
@@ -134,6 +136,10 @@ public final class HttpChessServer implements AutoCloseable {
         Map<String, String> fields = WireCodec.decodeFields(text);
         if (!allowedKeys.containsAll(fields.keySet())) throw new IllegalArgumentException("Hay campos desconocidos");
         return fields;
+    }
+
+    private TurnClaim claim(HttpExchange exchange, String id, Map<String, String> fields) {
+        return new TurnClaim(id, credential(exchange), version(fields));
     }
 
     private long version(Map<String, String> fields) {
