@@ -49,13 +49,14 @@ public final class MoveRules {
         int ax = Math.abs(dx), ay = Math.abs(dy);
         if (piece.isKnight()) return ax * ay == 2;
         if (piece.isKing()) return Math.max(ax, ay) == 1;
-        if (piece.isPawn()) return pawnGeometry(board, piece, from, to, dx, dy, attack);
+        if (piece.isPawn()) return pawnGeometry(board, piece, from, to, attack);
         boolean diagonal = ax == ay, straight = dx == 0 || dy == 0;
         boolean shape = piece.isBishop() ? diagonal : piece.isRook() ? straight : diagonal || straight;
         return shape && clearPath(board, from, to);
     }
 
-    private boolean pawnGeometry(Board board, Piece piece, Square from, Square to, int dx, int dy, boolean attack) {
+    private boolean pawnGeometry(Board board, Piece piece, Square from, Square to, boolean attack) {
+        int dx = to.fileIndex() - from.fileIndex(), dy = to.rankIndex() - from.rankIndex();
         int direction = piece.isWhite() ? 1 : -1;
         if (attack) return Math.abs(dx) == 1 && dy == direction;
         if (Math.abs(dx) == 1 && dy == direction) return board.pieceAt(to) != null;

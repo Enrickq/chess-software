@@ -10,50 +10,48 @@ import javax.swing.*;
 import java.awt.*;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
-import java.net.URI;
-import java.nio.file.Path;
+import java.util.List;
 
 public final class FrontendMain {
     private FrontendMain() {}
     public static void main(String[] args) {
-        String server = "http://127.0.0.1:8080";
-        Path sessionFile = null;
-        for (int i = 0; i < args.length; i++) {
-            if (args[i].equals("--help")) {
-                System.out.println("Uso: FrontendMain [--server http://127.0.0.1:8080] [--session-file ruta.chess-session]");
-                return;
-            }
-            if (args[i].equals("--server") && i + 1 < args.length) server = args[++i];
-            else if (args[i].equals("--session-file") && i + 1 < args.length) sessionFile = Path.of(args[++i]);
-            else throw new IllegalArgumentException("Argumento desconocido o incompleto: " + args[i]);
+        if (List.of(args).contains("--help")) {
+            System.out.println("Uso: FrontendMain [--server http://127.0.0.1:8080] [--session-file ruta.chess-session]");
+            return;
         }
+        FrontendOptions options = FrontendOptions.parse(args);
         if (GraphicsEnvironment.isHeadless()) {
             System.err.println("El frontend necesita un escritorio gráfico. El backend y las pruebas funcionan sin pantalla.");
             return;
         }
-        URI endpoint = URI.create(server);
-        HttpChessService service = new HttpChessService(endpoint);
-        SessionStore store = sessionFile == null ? SessionStore.TRANSIENT : new FileSessionStore(sessionFile, endpoint);
-        ChessController controller;
         try {
-            controller = new ChessController(service, store);
+            ChessController controller = controller(options);
+            SwingUtilities.invokeLater(() -> open(controller));
         } catch (IllegalStateException e) {
             System.err.println(e.getMessage());
-            return;
         }
-        SwingUtilities.invokeLater(() -> {
-            JFrame window = new JFrame("Chess Software · Salas y partidas");
-            ChessPanel panel = new ChessPanel(controller);
-            window.setContentPane(panel);
-            window.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
-            window.setMinimumSize(new Dimension(1060, 720));
-            window.pack();
-            window.setLocationRelativeTo(null);
-            window.addWindowListener(new WindowAdapter() {
-                @Override public void windowClosed(WindowEvent e) { panel.stopPolling(); }
-            });
-            window.setVisible(true);
-            panel.startPolling();
+    }
+
+    private static ChessController controller(FrontendOptions options) {
+        HttpChessService service = new HttpChessService(options.server());
+        SessionStore store = options.sessionFile()
+                .<SessionStore>map(file -> new FileSessionStore(file, options.server()))
+                .orElse(SessionStore.TRANSIENT);
+        return new ChessController(service, store);
+    }
+
+    private static void open(ChessController controller) {
+        JFrame window = new JFrame("Chess Software · Salas y partidas");
+        ChessPanel panel = new ChessPanel(controller);
+        window.setContentPane(panel);
+        window.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
+        window.setMinimumSize(new Dimension(1060, 720));
+        window.pack();
+        window.setLocationRelativeTo(null);
+        window.addWindowListener(new WindowAdapter() {
+            @Override public void windowClosed(WindowEvent e) { panel.stopPolling(); }
         });
+        window.setVisible(true);
+        panel.startPolling();
     }
 }
