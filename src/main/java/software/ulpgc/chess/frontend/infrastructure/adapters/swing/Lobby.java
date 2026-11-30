@@ -6,10 +6,10 @@ import javax.swing.border.EmptyBorder;
 final class Lobby {
     private final JTextField player = new JTextField(14);
     private final JTextField invitation = new JTextField(14);
-    private final JButton create = Theme.button("Crear sala", true);
-    private final JButton join = Theme.button("Unirme", true);
-    private final JButton watch = Theme.button("Observar", false);
-    private final JButton resume = Theme.button("Reanudar partida", false);
+    private final JButton create = Theme.button("Crear sala", Theme.Emphasis.PRIMARY);
+    private final JButton join = Theme.button("Unirme", Theme.Emphasis.PRIMARY);
+    private final JButton watch = Theme.button("Observar", Theme.Emphasis.SECONDARY);
+    private final JButton resume = Theme.button("Reanudar partida", Theme.Emphasis.SECONDARY);
     private final RoomBrowser browser = new RoomBrowser(invitation::setText);
     private final JPanel panel = Theme.column(245, new EmptyBorder(23, 20, 15, 18));
 

@@ -36,7 +36,6 @@ import java.util.concurrent.atomic.AtomicReference;
 import static org.junit.jupiter.api.Assertions.*;
 import static software.ulpgc.chess.contract.PresenceView.OpponentPresence.*;
 
-/** Real HTTP, real disk adapter and the same controllers/panel used by the desktop frontend. */
 class EndToEndTest {
     @TempDir Path data;
 
@@ -106,14 +105,14 @@ class EndToEndTest {
             assertEquals(UNKNOWN, spectator.view().opponentPresence());
             await(white.refresh());
             assertEquals(DISCONNECTED, white.view().opponentPresence());
-            SwingUtilities.invokeAndWait(() -> assertTrue(hasLabel(new ChessPanel(white), "Rival desconectado")));
+            SwingUtilities.invokeAndWait(() -> assertTrue(hasLabel(new ChessPanel(white).component(), "Rival desconectado")));
             assertEquals(before, white.view().room());
             assertEquals(saved, Files.readString(data.resolve(id + ".room")));
 
             await(black.refresh());
             await(white.refresh());
             assertEquals(CONNECTED, white.view().opponentPresence());
-            SwingUtilities.invokeAndWait(() -> assertTrue(hasLabel(new ChessPanel(white), "Rival conectado")));
+            SwingUtilities.invokeAndWait(() -> assertTrue(hasLabel(new ChessPanel(white).component(), "Rival conectado")));
             await(black.move("e7", "e5", ""));
             assertEquals(2, black.view().room().moves().size());
         }
@@ -194,10 +193,10 @@ class EndToEndTest {
         SwingUtilities.invokeAndWait(() -> {
             ChessPanel panel = new ChessPanel(controller);
             panel.loadView("HTTP local verificado", message);
-            panel.setSize(image.getWidth(), image.getHeight());
-            layout(panel);
+            panel.component().setSize(image.getWidth(), image.getHeight());
+            layout(panel.component());
             var graphics = image.createGraphics();
-            try { panel.printAll(graphics); } finally { graphics.dispose(); }
+            try { panel.component().printAll(graphics); } finally { graphics.dispose(); }
             panel.stopPolling();
         });
         assertTrue(ImageIO.write(image, "png", directory.resolve(name).toFile()));

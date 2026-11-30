@@ -57,6 +57,6 @@ final class MoveInput {
     private Optional<String> promotionFor(String from, String to) {
         Piece piece = panel.boardComponent().pieceAt(from);
         boolean promotes = piece != null && piece.isPawn() && (to.endsWith("8") || to.endsWith("1"));
-        return promotes ? panel.requests().whileDialog(() -> PromotionDialog.ask(panel)) : Optional.of("");
+        return promotes ? panel.requests().whileDialog(() -> PromotionDialog.ask(panel.component())) : Optional.of("");
     }
 }

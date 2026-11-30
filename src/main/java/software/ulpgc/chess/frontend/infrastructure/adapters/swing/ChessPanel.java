@@ -9,7 +9,8 @@ import java.awt.datatransfer.StringSelection;
 import java.util.Objects;
 import java.util.function.Consumer;
 
-public final class ChessPanel extends JPanel {
+public final class ChessPanel {
+    private final JPanel panel = new JPanel(new BorderLayout(0, 0));
     private final ChessController controller;
     private final Consumer<String> clipboard;
     private final BoardPanel board = new BoardPanel();
@@ -33,14 +34,13 @@ public final class ChessPanel extends JPanel {
         this.clipboard = Objects.requireNonNull(clipboard);
         this.requests = new Requests(header, messages);
         requests.listen(this::updateEnabled, this::afterRequest);
-        setLayout(new BorderLayout(0, 0));
-        setBackground(new Color(246, 248, 248));
-        setPreferredSize(new Dimension(1180, 790));
-        add(header.component(), BorderLayout.NORTH);
-        add(lobby.component(), BorderLayout.WEST);
-        add(game.component(), BorderLayout.CENTER);
-        add(details.component(), BorderLayout.EAST);
-        add(messages.component(), BorderLayout.SOUTH);
+        panel.setBackground(new Color(246, 248, 248));
+        panel.setPreferredSize(new Dimension(1180, 790));
+        panel.add(header.component(), BorderLayout.NORTH);
+        panel.add(lobby.component(), BorderLayout.WEST);
+        panel.add(game.component(), BorderLayout.CENTER);
+        panel.add(details.component(), BorderLayout.EAST);
+        panel.add(messages.component(), BorderLayout.SOUTH);
         timer = new Timer(2000, e -> { if (!requests.dialogOpen()) requests.run(controller::refresh, null); });
         new ChessPanelActions(this).wire(lobby, game, moves, details);
         loadView();
@@ -52,6 +52,8 @@ public final class ChessPanel extends JPanel {
     }
 
     public void stopPolling() { timer.stop(); }
+
+    public JComponent component() { return panel; }
 
     public BoardPanel boardComponent() { return board; }
 

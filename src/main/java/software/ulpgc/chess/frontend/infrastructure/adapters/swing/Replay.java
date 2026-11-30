@@ -12,11 +12,11 @@ final class Replay {
     private final JSlider slider = new JSlider(0, 0, 0);
     private final DefaultListModel<String> lines = new DefaultListModel<>();
     private final JList<String> history = new JList<>(lines);
-    private final JButton previous = Theme.button("←", false);
-    private final JButton next = Theme.button("→", false);
-    private final JButton live = Theme.button("En directo", true);
-    private final JButton copyFen = Theme.button("Copiar FEN", false);
-    private final JButton flip = Theme.button("Girar tablero", false);
+    private final JButton previous = Theme.button("←", Theme.Emphasis.SECONDARY);
+    private final JButton next = Theme.button("→", Theme.Emphasis.SECONDARY);
+    private final JButton live = Theme.button("En directo", Theme.Emphasis.PRIMARY);
+    private final JButton copyFen = Theme.button("Copiar FEN", Theme.Emphasis.SECONDARY);
+    private final JButton flip = Theme.button("Girar tablero", Theme.Emphasis.SECONDARY);
     private boolean updating;
 
     Replay() {
