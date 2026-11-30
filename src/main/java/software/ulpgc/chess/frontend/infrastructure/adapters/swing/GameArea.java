@@ -14,7 +14,7 @@ final class GameArea {
     private final JLabel opponent = Theme.label("", 13, Theme.MUTED);
     private final JTextField origin = new JTextField(3);
     private final JTextField destination = new JTextField(3);
-    private final JButton move = Theme.button("Mover", true);
+    private final JButton move = Theme.button("Mover", Theme.Emphasis.PRIMARY);
     private final BoardPanel board;
     private final JPanel panel = new JPanel(new BorderLayout(0, 0));
 

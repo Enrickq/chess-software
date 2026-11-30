@@ -111,6 +111,8 @@ Los casos de uso no dependen del servidor HTTP ni del formato de archivo. Para p
 | `infrastructure.adapters.swing` | `ViewText`, `RoomStatusText`, `RoomFilter`, `RoomCell`, `PromotionDialog`, `Theme` | Textos de la vista, filtro y celda de la lista de salas, diálogo de promoción y estilos comunes |
 | `infrastructure` | `FrontendMain`, `FrontendOptions` | Raíz de composición del cliente y lectura de sus argumentos |
 
+Las vistas usan composición: cada clase guarda su `JPanel` y lo entrega con `component()`. Solo `BoardPanel` hereda de `JPanel`, porque Swing pide sobrescribir `paintComponent` para dibujar el tablero; las excepciones heredan de `RuntimeException` por la misma razón.
+
 La UI no construye peticiones de red. `ChessControllerTest` y `SwingPresentationTest` sustituyen `HttpChessService`
 por dobles de prueba (`FakeService`, `NoNetworkService`) que implementan el mismo puerto.
 

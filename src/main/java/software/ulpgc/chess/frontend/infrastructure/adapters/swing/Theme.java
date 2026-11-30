@@ -22,15 +22,28 @@ final class Theme {
         return label;
     }
 
-    static JButton button(String text, boolean primary) {
+    enum Emphasis {
+        PRIMARY(Color.WHITE, TEAL, TEAL),
+        SECONDARY(TEAL, new Color(233, 242, 239), new Color(211, 226, 220));
+
+        private final Color text, background, border;
+
+        Emphasis(Color text, Color background, Color border) {
+            this.text = text;
+            this.background = background;
+            this.border = border;
+        }
+    }
+
+    static JButton button(String text, Emphasis emphasis) {
         JButton button = new JButton(text);
         button.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 12));
-        button.setForeground(primary ? Color.WHITE : TEAL);
-        button.setBackground(primary ? TEAL : new Color(233, 242, 239));
+        button.setForeground(emphasis.text);
+        button.setBackground(emphasis.background);
         button.setFocusPainted(true);
         button.setOpaque(true);
         button.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(primary ? TEAL : new Color(211, 226, 220)), new EmptyBorder(8, 10, 8, 10)));
+                BorderFactory.createLineBorder(emphasis.border), new EmptyBorder(8, 10, 8, 10)));
         button.setAlignmentX(Component.LEFT_ALIGNMENT);
         button.setMaximumSize(new Dimension(Integer.MAX_VALUE, 36));
         return button;

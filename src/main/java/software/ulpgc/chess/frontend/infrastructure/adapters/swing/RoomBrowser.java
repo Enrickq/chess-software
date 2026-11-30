@@ -17,7 +17,7 @@ final class RoomBrowser {
     private final JLabel results = Theme.label("0 salas", 12, Theme.MUTED);
     private final DefaultListModel<RoomView> model = new DefaultListModel<>();
     private final JList<RoomView> list = new JList<>(model);
-    private final JButton refresh = Theme.button("Actualizar salas", false);
+    private final JButton refresh = Theme.button("Actualizar salas", Theme.Emphasis.SECONDARY);
     private boolean updating;
 
     RoomBrowser(Consumer<String> onPick) {
