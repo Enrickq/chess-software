@@ -3,6 +3,7 @@ package software.ulpgc.chess.backend.architecture.usecases;
 import software.ulpgc.chess.backend.architecture.model.Move;
 import software.ulpgc.chess.backend.architecture.model.MoveOrder;
 import software.ulpgc.chess.backend.architecture.model.Room;
+import software.ulpgc.chess.backend.architecture.model.RoomStatus;
 import software.ulpgc.chess.backend.architecture.model.TurnClaim;
 import software.ulpgc.chess.backend.architecture.ports.ChessException;
 import software.ulpgc.chess.core.domain.MoveRules;
@@ -36,7 +37,8 @@ public final class MakeMove {
         Room room = registry.find(claim.roomId());
         Color color = access.playerOf(room, claim.token(), claim.version());
         if (room.turn() != color) throw new ChessException(CONFLICT, "No es tu turno");
-        Room played = registry.save(room.play(move(room, color, order)));
+        Move move = move(room, color, order);
+        Room played = registry.save(room.play(move, statusAfter(move, color)));
         presence.seen(claim.roomId(), color);
         return played;
     }
@@ -52,6 +54,14 @@ public final class MakeMove {
         } catch (IllegalArgumentException exception) {
             throw new ChessException(INVALID, Optional.ofNullable(exception.getMessage()).orElse("Movimiento no válido"));
         }
+    }
+
+    private RoomStatus statusAfter(Move move, Color mover) {
+        return switch (rules.outcome(move.position())) {
+            case CHECKMATE -> RoomStatus.wonBy(mover);
+            case STALEMATE -> RoomStatus.DRAW;
+            case ONGOING -> RoomStatus.ACTIVE;
+        };
     }
 
     private Optional<Piece> promotion(String value, Color color) {

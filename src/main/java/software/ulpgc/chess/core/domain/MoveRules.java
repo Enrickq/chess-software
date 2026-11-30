@@ -32,6 +32,34 @@ public final class MoveRules {
                 .anyMatch(e -> validGeometry(board, e.getValue(), new Step(e.getKey(), king), Intent.ATTACK));
     }
 
+    public GameOutcome outcome(Position position) {
+        if (hasLegalMove(position)) return GameOutcome.ONGOING;
+        return isInCheck(position.board(), position.state().turn()) ? GameOutcome.CHECKMATE : GameOutcome.STALEMATE;
+    }
+
+    private boolean hasLegalMove(Position position) {
+        Color turn = position.state().turn();
+        return position.board().pieces().entrySet().stream()
+                .filter(entry -> entry.getValue().color() == turn)
+                .anyMatch(entry -> canMoveFrom(position, entry.getKey()));
+    }
+
+    private boolean canMoveFrom(Position position, Square from) {
+        for (int file = 1; file <= 8; file++)
+            for (int rank = 1; rank <= 8; rank++)
+                if (isLegal(position, from, Square.of(file, rank))) return true;
+        return false;
+    }
+
+    private boolean isLegal(Position position, Square from, Square to) {
+        try {
+            move(position, from, to, null);
+            return true;
+        } catch (IllegalArgumentException illegal) {
+            return false;
+        }
+    }
+
     private void validate(Position position, Step step, Piece piece) {
         Piece target = position.board().pieceAt(step.to());
         if (piece == null) throw new IllegalArgumentException("No hay pieza en el origen");

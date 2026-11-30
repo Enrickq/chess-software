@@ -30,7 +30,7 @@ record RoomFilter(String query, Status status) {
         ALL("Todos los estados"),
         WAITING("Esperando rival", "WAITING"),
         ACTIVE("En juego", "ACTIVE"),
-        FINISHED("Terminadas", "WHITE_WON", "BLACK_WON");
+        FINISHED("Terminadas", "WHITE_WON", "BLACK_WON", "DRAW");
 
         private final String label;
         private final String[] codes;

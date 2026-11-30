@@ -5,6 +5,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import software.ulpgc.chess.core.adapters.FenPositionDeserializer;
 import software.ulpgc.chess.core.model.*;
+import software.ulpgc.chess.core.domain.GameOutcome;
 import software.ulpgc.chess.core.domain.MoveRules;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -22,6 +23,13 @@ class MoveRulesTest {
     }
     @ParameterizedTest @CsvSource({"e2,e5", "a1,a3", "c1,h6", "e1,e2", "e7,e6", "e2,f3", "e2,e2", "d1,h5"})
     void invalidOpeningMoves(String from,String to) { assertThrows(IllegalArgumentException.class, () -> move(Position.initial(),from,to)); }
+    @Test void detectsCheckmateStalemateAndOngoingGames() {
+        Position foolsMate = move(move(move(move(Position.initial(),"f2","f3"),"e7","e5"),"g2","g4"),"d8","h4");
+        assertEquals(GameOutcome.CHECKMATE, rules.outcome(foolsMate));
+        assertEquals(GameOutcome.STALEMATE, rules.outcome(fen("7k/5Q2/6K1/8/8/8/8/8 b - - 0 1")));
+        assertEquals(GameOutcome.ONGOING, rules.outcome(Position.initial()));
+        assertEquals(GameOutcome.ONGOING, rules.outcome(fen("7k/8/6K1/8/8/8/8/R7 b - - 0 1")));
+    }
     @Test void knightJumpsAndCaptureRemovesOnePiece() {
         assertEquals(Piece.WhiteKnight,move(Position.initial(),"b1","c3").board().pieceAt("c3"));
         Position p=move(move(move(Position.initial(),"e2","e4"),"d7","d5"),"e4","d5");
