@@ -54,37 +54,44 @@ public final class BoardPanel extends JPanel {
         try {
             g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
             g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
-            int cell = cellSize(), left = (getWidth() - cell * 8) / 2, top = (getHeight() - cell * 8) / 2;
-            g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, Math.max(11, cell / 5)));
-            for (int row = 0; row < 8; row++) for (int column = 0; column < 8; column++) {
-                String square = square(column, row);
-                int x = left + column * cell, y = top + row * cell;
-                g.setColor((row + column) % 2 == 0 ? LIGHT : DARK);
-                g.fillRect(x, y, cell, cell);
-                if (square.equals(lastFrom) || square.equals(lastTo)) {
-                    g.setColor(new Color(242, 191, 67, 95));
-                    g.fillRect(x, y, cell, cell);
-                }
-                if (square.equals(selected)) {
-                    g.setColor(new Color(255, 210, 70));
-                    g.setStroke(new BasicStroke(4));
-                    g.drawRect(x + 2, y + 2, cell - 4, cell - 4);
-                }
-                Piece piece = board.pieces().get(Square.of(square));
-                if (piece != null) drawPiece(g, piece, x, y, cell);
-            }
-            g.setColor(new Color(49, 67, 72));
-            g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, Math.max(11, cell / 5)));
-            FontMetrics metrics = g.getFontMetrics();
-            for (int index = 0; index < 8; index++) {
-                String file = square(index, 7).substring(0, 1), rank = square(0, index).substring(1);
-                g.drawString(file, left + index * cell + (cell - metrics.stringWidth(file)) / 2, top + cell * 8 + 19);
-                g.drawString(rank, left - 18, top + index * cell + (cell + metrics.getAscent()) / 2 - 2);
-            }
+            int cell = cellSize();
+            Point origin = new Point((getWidth() - cell * 8) / 2, (getHeight() - cell * 8) / 2);
+            for (int row = 0; row < 8; row++) for (int column = 0; column < 8; column++)
+                drawSquare(g, square(column, row), new Rectangle(origin.x + column * cell, origin.y + row * cell, cell, cell),
+                        (row + column) % 2 == 0 ? LIGHT : DARK);
+            drawCoordinates(g, origin, cell);
         } finally { g.dispose(); }
     }
 
-    private void drawPiece(Graphics2D g, Piece piece, int x, int y, int cell) {
+    private void drawSquare(Graphics2D g, String square, Rectangle area, Color background) {
+        g.setColor(background);
+        g.fill(area);
+        if (square.equals(lastFrom) || square.equals(lastTo)) {
+            g.setColor(new Color(242, 191, 67, 95));
+            g.fill(area);
+        }
+        if (square.equals(selected)) {
+            g.setColor(new Color(255, 210, 70));
+            g.setStroke(new BasicStroke(4));
+            g.drawRect(area.x + 2, area.y + 2, area.width - 4, area.height - 4);
+        }
+        Piece piece = board.pieces().get(Square.of(square));
+        if (piece != null) drawPiece(g, piece, area);
+    }
+
+    private void drawCoordinates(Graphics2D g, Point origin, int cell) {
+        g.setColor(new Color(49, 67, 72));
+        g.setFont(new Font(Font.SANS_SERIF, Font.BOLD, Math.max(11, cell / 5)));
+        FontMetrics metrics = g.getFontMetrics();
+        for (int index = 0; index < 8; index++) {
+            String file = square(index, 7).substring(0, 1), rank = square(0, index).substring(1);
+            g.drawString(file, origin.x + index * cell + (cell - metrics.stringWidth(file)) / 2, origin.y + cell * 8 + 19);
+            g.drawString(rank, origin.x - 18, origin.y + index * cell + (cell + metrics.getAscent()) / 2 - 2);
+        }
+    }
+
+    private void drawPiece(Graphics2D g, Piece piece, Rectangle area) {
+        int x = area.x, y = area.y, cell = area.width;
         String glyph = switch (piece) {
             case WhiteKing -> "\u2654"; case WhiteQueen -> "\u2655";
             case WhiteRook -> "\u2656"; case WhiteBishop -> "\u2657";
