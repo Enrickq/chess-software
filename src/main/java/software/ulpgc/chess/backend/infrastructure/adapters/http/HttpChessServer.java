@@ -11,9 +11,6 @@ import software.ulpgc.chess.contract.WireCodec;
 
 import java.io.IOException;
 import java.net.InetSocketAddress;
-import java.nio.ByteBuffer;
-import java.nio.charset.CharacterCodingException;
-import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
 import java.util.Set;
@@ -21,7 +18,6 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 public final class HttpChessServer implements AutoCloseable {
-    private static final int MAX_BODY_BYTES = 8192;
     private final HttpServer server;
     private final ChessUseCases service;
     private final ExecutorService workers;
@@ -135,15 +131,7 @@ public final class HttpChessServer implements AutoCloseable {
     }
 
     private Map<String, String> fields(HttpExchange exchange, Set<String> allowedKeys) throws IOException {
-        byte[] bytes = exchange.getRequestBody().readNBytes(MAX_BODY_BYTES + 1);
-        if (bytes.length > MAX_BODY_BYTES) throw new IllegalArgumentException("El cuerpo supera 8192 bytes");
-        String text;
-        try {
-            text = StandardCharsets.UTF_8.newDecoder().onMalformedInput(CodingErrorAction.REPORT)
-                    .onUnmappableCharacter(CodingErrorAction.REPORT).decode(ByteBuffer.wrap(bytes)).toString();
-        } catch (CharacterCodingException exception) {
-            throw new IllegalArgumentException("Se requiere texto UTF-8");
-        }
+        String text = new String(exchange.getRequestBody().readAllBytes(), StandardCharsets.UTF_8);
         Map<String, String> fields = WireCodec.decodeFields(text);
         if (!allowedKeys.containsAll(fields.keySet())) throw new IllegalArgumentException("Hay campos desconocidos");
         return fields;
@@ -155,9 +143,8 @@ public final class HttpChessServer implements AutoCloseable {
 
     private long version(Map<String, String> fields) {
         String value = fields.get("version");
-        if (value == null || !value.matches("[0-9]+")) throw new IllegalArgumentException("Falta una versión entera no negativa");
-        try { return Long.parseLong(value); }
-        catch (NumberFormatException exception) { throw new IllegalArgumentException("La versión es demasiado grande"); }
+        if (value == null) throw new IllegalArgumentException("Falta la versión");
+        return Long.parseLong(value);
     }
 
     private String credential(HttpExchange exchange) {

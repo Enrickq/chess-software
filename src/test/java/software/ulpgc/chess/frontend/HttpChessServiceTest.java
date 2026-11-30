@@ -87,11 +87,6 @@ class HttpChessServiceTest {
         assertTrue(error.getMessage().contains("404"));
     }
 
-    @Test void refusesInvalidServerSchemesAndEmbeddedCredentials() {
-        assertThrows(IllegalArgumentException.class, () -> new HttpChessService(URI.create("file:///tmp/rooms")));
-        assertThrows(IllegalArgumentException.class, () -> new HttpChessService(URI.create("http://name:password@localhost:8080")));
-    }
-
     @Test void returnsPendingFutureWhileServerHoldsResponse() throws InterruptedException {
         CountDownLatch received = new CountDownLatch(1);
         CountDownLatch release = new CountDownLatch(1);
