@@ -32,15 +32,11 @@ public final class PlayerCredentials {
     }
 
     public Color authenticate(Room room, String token) {
-        if (token == null || token.isBlank() || token.length() > 256) throw forbidden();
+        if (token == null || token.isBlank()) throw forbidden();
         String supplied = hash(token);
-        if (same(supplied, room.credentials().white())) return Color.White;
-        if (!room.credentials().black().isEmpty() && same(supplied, room.credentials().black())) return Color.Black;
+        if (supplied.equals(room.credentials().white())) return Color.White;
+        if (!room.credentials().black().isEmpty() && supplied.equals(room.credentials().black())) return Color.Black;
         throw forbidden();
-    }
-
-    private boolean same(String first, String second) {
-        return MessageDigest.isEqual(first.getBytes(StandardCharsets.US_ASCII), second.getBytes(StandardCharsets.US_ASCII));
     }
 
     private ChessException forbidden() {

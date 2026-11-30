@@ -21,7 +21,6 @@ public final class BackendMain {
         Map<String, String> options = options(args);
         String host = options.getOrDefault("--host", "127.0.0.1");
         int port = Integer.parseInt(options.getOrDefault("--port", "8080"));
-        if (port < 1 || port > 65535) throw new IllegalArgumentException("El puerto debe estar entre 1 y 65535");
         Path data = Path.of(options.getOrDefault("--data", "data"));
         ChessUseCases service = BackendFactory.service(new FileRoomRepository(data));
         HttpChessServer server = new HttpChessServer(host, port, service);
