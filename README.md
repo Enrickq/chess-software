@@ -119,7 +119,7 @@ por dobles de prueba (`FakeService`, `NoNetworkService`) que implementan el mism
 | Paquete `software.ulpgc.chess.core…` | Clases | Papel |
 |---|---|---|
 | `model` | `Board`, `Square`, `File`, `Rank`, `Piece`, `Color`, `Position`, `State` | Records y enums inmutables; `Position` envuelve un `Board` y le añade el estado de la partida |
-| `domain` | `MoveRules` | Reglas de movimiento: devuelve una nueva `Position` o rechaza la jugada |
+| `domain` | `MoveRules`, `GameOutcome` | Reglas de movimiento: devuelve una nueva `Position` o rechaza la jugada; `outcome` dice si la posición es jaque mate, ahogado o sigue en juego |
 | `ports` | `BoardSerializer`, `BoardDeserializer`, `PositionSerializer`, `PositionDeserializer`, `StateDeserializer` | Contratos de serialización |
 | `adapters` | `FenBoardSerializer`, `FenBoardDeserializer`, `FenPositionSerializer`, `FenPositionDeserializer`, `FenStateDeserializer` | Implementación FEN |
 
@@ -159,7 +159,7 @@ Los errores llevan una clave `error` con el mensaje. Las consultas públicas nun
 |---|---|---|
 | Usuario | `Player` | Nombre (1 a 40 caracteres); `Player.NOBODY` mientras falta el rival |
 | Sala y partida | `Room` | `id` (UUID), blancas, negras, `RoomStatus`, `Position` actual, `version`, `createdAt`, movimientos y `Credentials` |
-| Estado | `RoomStatus` | `WAITING`, `ACTIVE`, `WHITE_WON`, `BLACK_WON` |
+| Estado | `RoomStatus` | `WAITING`, `ACTIVE`, `WHITE_WON`, `BLACK_WON` (por jaque mate o abandono), `DRAW` (ahogado) |
 | Movimiento | `Move` | Número, `Square` de origen y destino, promoción opcional, jugador, `Position` resultante e `Instant` |
 | Credenciales | `Credentials` | Hash SHA-256 del token de cada jugador; el token en claro solo lo recibe su dueño |
 
@@ -206,14 +206,14 @@ Cuatro mejoras de experiencia, todas visibles en la ventana y coherentes con el 
 
 ## Verificación
 
-`mvn clean verify` ejecuta 94 pruebas JUnit 5; GitHub Actions las repite en cada push (`.github/workflows/verify.yml`). `EndToEndTest` regenera además las capturas `docs/images/01-sala.png`, `02-tablero.png` y `03-historico.png`; las de `manual-0*` acompañan a [MANUAL_VERIFICATION.md](docs/MANUAL_VERIFICATION.md).
+`mvn clean verify` ejecuta 96 pruebas JUnit 5; GitHub Actions las repite en cada push (`.github/workflows/verify.yml`). `EndToEndTest` regenera además las capturas `docs/images/01-sala.png`, `02-tablero.png` y `03-historico.png`; las de `manual-0*` acompañan a [MANUAL_VERIFICATION.md](docs/MANUAL_VERIFICATION.md).
 
 | Suite | Pruebas | Qué comprueba |
 |---|---|---|
-| `ModelTest`, `FenTest`, `MoveRulesTest` | 50 | Modelo inmutable, FEN de ida y vuelta, reglas y jaque |
+| `ModelTest`, `FenTest`, `MoveRulesTest` | 51 | Modelo inmutable, FEN de ida y vuelta, reglas, jaque, jaque mate y ahogado |
 | `WireCodecTest` | 2 | Codificación del contrato |
 | `RoomTest` | 2 | Transiciones inmutables de la sala y persistencia de ida y vuelta |
-| `ChessRoomsTest` | 5 | Casos de uso con un repositorio en memoria: turnos, versiones, permisos, fallo de disco, concurrencia |
+| `ChessRoomsTest` | 6 | Casos de uso con un repositorio en memoria: turnos, versiones, permisos, jaque mate, fallo de disco, concurrencia |
 | `FileRoomRepositoryTest` | 5 | Reinicio conservando partidas, archivos dañados o renombrados |
 | `HttpChessServerTest` | 3 | API real: dos clientes, espectador, errores 400/403/404/405/409/500 y reinicio |
 | `ChessControllerTest`, `HttpChessServiceTest`, `SwingPresentationTest` | 24 | Frontend con dobles del puerto y contra un servidor real |
@@ -237,8 +237,10 @@ No hay rutas absolutas ni credenciales en el repositorio. Los perfiles y las par
 
 ## Límites conocidos
 
-- **Reglas**: movimientos de todas las piezas, capturas, jaque (no se puede dejar el rey en jaque) y promoción.
-  No se implementan enroque ni captura al paso, ni se detectan mate, ahogado o tablas: la partida termina por abandono.
+- **Reglas**: movimientos de todas las piezas, capturas, jaque (no se puede dejar el rey en jaque), promoción, jaque mate (gana quien lo da) y ahogado (tablas).
+  `MakeMove` pregunta a `MoveRules.outcome` tras cada jugada y cierra la partida si procede; también se puede abandonar.
+  No se implementan enroque ni captura al paso, ni tablas por repetición, por material insuficiente o por la regla de 50 movimientos.
+  El enunciado no exige un motor completo, solo dejar claro qué reglas se validan.
 - **Persistencia**: un único proceso backend por directorio de datos.
 - **Concurrencia**: `ChessRooms` atiende las órdenes de una en una; la `version` evita que dos clientes pisen la misma jugada.
 - **Comunicación**: el cliente consulta periódicamente (sondeo HTTP) en lugar de usar WebSocket.
