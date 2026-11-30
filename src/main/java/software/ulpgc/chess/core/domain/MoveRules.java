@@ -5,32 +5,21 @@ import java.util.HashMap;
 import java.util.Map;
 
 public final class MoveRules {
+    private enum Intent { MOVE, ATTACK }
+
+    private record Step(Square from, Square to) {
+        int dx() { return to.fileIndex() - from.fileIndex(); }
+        int dy() { return to.rankIndex() - from.rankIndex(); }
+    }
+
     public Position move(Position position, Square from, Square to, Piece promotion) {
-        Board board = position.board();
-        Piece piece = board.pieceAt(from);
-        Piece target = board.pieceAt(to);
-        if (piece == null) throw new IllegalArgumentException("No hay pieza en el origen");
-        if (piece.color() != position.state().turn()) throw new IllegalArgumentException("No es el turno de esa pieza");
-        if (from.equals(to)) throw new IllegalArgumentException("El destino debe ser distinto del origen");
-        if (target != null && target.color() == piece.color()) throw new IllegalArgumentException("No puedes capturar tu propia pieza");
-        if (target != null && target.isKing()) throw new IllegalArgumentException("El rey no se captura");
-        if (!validGeometry(board, piece, from, to, false))
-            throw new IllegalArgumentException("Movimiento invalido (enroque y captura al paso no disponibles)");
-        boolean promotes = piece.isPawn() && (to.rankIndex() == 1 || to.rankIndex() == 8);
-        if (promotion != null && !promotes) throw new IllegalArgumentException("Solo se promociona en la ultima fila");
-        Piece result = promotes ? promotion(piece, promotion) : piece;
-        Map<Square, Piece> pieces = new HashMap<>(board.pieces());
-        pieces.remove(from);
-        pieces.put(to, result);
-        Board next = new Board(pieces);
+        Step step = new Step(from, to);
+        Piece piece = position.board().pieceAt(from);
+        Piece target = position.board().pieceAt(to);
+        validate(position, step, piece);
+        Board next = boardAfter(position.board(), step, promoted(piece, to, promotion));
         if (isInCheck(next, piece.color())) throw new IllegalArgumentException("El movimiento deja tu rey en jaque");
-        State old = position.state();
-        Square enPassant = piece.isPawn() && Math.abs(to.rankIndex() - from.rankIndex()) == 2
-                ? Square.of(from.fileIndex(), (from.rankIndex() + to.rankIndex()) / 2) : null;
-        State state = new State(old.turn().opposite(), castlingAfter(old.castling(), from, to, piece), enPassant,
-                piece.isPawn() || target != null ? 0 : Math.addExact(old.halfmove(), 1),
-                old.turn() == Color.Black ? Math.addExact(old.fullmove(), 1) : old.fullmove());
-        return new Position(next, state);
+        return new Position(next, stateAfter(position.state(), step, piece, target));
     }
 
     public boolean isInCheck(Board board, Color color) {
@@ -40,37 +29,68 @@ public final class MoveRules {
                 .orElseThrow(() -> new IllegalArgumentException("Falta el rey del jugador"));
         return board.pieces().entrySet().stream()
                 .filter(e -> e.getValue().color() != color)
-                .anyMatch(e -> validGeometry(board, e.getValue(), e.getKey(), king, true));
+                .anyMatch(e -> validGeometry(board, e.getValue(), new Step(e.getKey(), king), Intent.ATTACK));
     }
 
-    private boolean validGeometry(Board board, Piece piece, Square from, Square to, boolean attack) {
-        int dx = to.fileIndex() - from.fileIndex(), dy = to.rankIndex() - from.rankIndex();
-        if (dx == 0 && dy == 0) return false;
-        int ax = Math.abs(dx), ay = Math.abs(dy);
+    private void validate(Position position, Step step, Piece piece) {
+        Piece target = position.board().pieceAt(step.to());
+        if (piece == null) throw new IllegalArgumentException("No hay pieza en el origen");
+        if (piece.color() != position.state().turn()) throw new IllegalArgumentException("No es el turno de esa pieza");
+        if (step.from().equals(step.to())) throw new IllegalArgumentException("El destino debe ser distinto del origen");
+        if (target != null && target.color() == piece.color()) throw new IllegalArgumentException("No puedes capturar tu propia pieza");
+        if (target != null && target.isKing()) throw new IllegalArgumentException("El rey no se captura");
+        if (!validGeometry(position.board(), piece, step, Intent.MOVE))
+            throw new IllegalArgumentException("Movimiento invalido (enroque y captura al paso no disponibles)");
+    }
+
+    private Piece promoted(Piece piece, Square to, Piece promotion) {
+        boolean promotes = piece.isPawn() && (to.rankIndex() == 1 || to.rankIndex() == 8);
+        if (promotion != null && !promotes) throw new IllegalArgumentException("Solo se promociona en la ultima fila");
+        return promotes ? promotion(piece, promotion) : piece;
+    }
+
+    private static Board boardAfter(Board board, Step step, Piece result) {
+        Map<Square, Piece> pieces = new HashMap<>(board.pieces());
+        pieces.remove(step.from());
+        pieces.put(step.to(), result);
+        return new Board(pieces);
+    }
+
+    private State stateAfter(State old, Step step, Piece piece, Piece target) {
+        Square enPassant = piece.isPawn() && Math.abs(step.dy()) == 2
+                ? Square.of(step.from().fileIndex(), (step.from().rankIndex() + step.to().rankIndex()) / 2) : null;
+        return new State(old.turn().opposite(), castlingAfter(old.castling(), step, piece), enPassant,
+                piece.isPawn() || target != null ? 0 : Math.addExact(old.halfmove(), 1),
+                old.turn() == Color.Black ? Math.addExact(old.fullmove(), 1) : old.fullmove());
+    }
+
+    private boolean validGeometry(Board board, Piece piece, Step step, Intent intent) {
+        int ax = Math.abs(step.dx()), ay = Math.abs(step.dy());
+        if (ax == 0 && ay == 0) return false;
         if (piece.isKnight()) return ax * ay == 2;
         if (piece.isKing()) return Math.max(ax, ay) == 1;
-        if (piece.isPawn()) return pawnGeometry(board, piece, from, to, attack);
-        boolean diagonal = ax == ay, straight = dx == 0 || dy == 0;
+        if (piece.isPawn()) return pawnGeometry(board, piece, step, intent);
+        boolean diagonal = ax == ay, straight = ax == 0 || ay == 0;
         boolean shape = piece.isBishop() ? diagonal : piece.isRook() ? straight : diagonal || straight;
-        return shape && clearPath(board, from, to);
+        return shape && clearPath(board, step);
     }
 
-    private boolean pawnGeometry(Board board, Piece piece, Square from, Square to, boolean attack) {
-        int dx = to.fileIndex() - from.fileIndex(), dy = to.rankIndex() - from.rankIndex();
+    private boolean pawnGeometry(Board board, Piece piece, Step step, Intent intent) {
+        int dx = step.dx(), dy = step.dy();
         int direction = piece.isWhite() ? 1 : -1;
-        if (attack) return Math.abs(dx) == 1 && dy == direction;
-        if (Math.abs(dx) == 1 && dy == direction) return board.pieceAt(to) != null;
-        if (dx != 0 || board.pieceAt(to) != null) return false;
+        if (intent == Intent.ATTACK) return Math.abs(dx) == 1 && dy == direction;
+        if (Math.abs(dx) == 1 && dy == direction) return board.pieceAt(step.to()) != null;
+        if (dx != 0 || board.pieceAt(step.to()) != null) return false;
         if (dy == direction) return true;
+        Square from = step.from();
         return dy == 2 * direction && from.rankIndex() == (piece.isWhite() ? 2 : 7)
                 && board.pieceAt(Square.of(from.fileIndex(), from.rankIndex() + direction)) == null;
     }
 
-    private boolean clearPath(Board board, Square from, Square to) {
-        int dx = Integer.signum(to.fileIndex() - from.fileIndex());
-        int dy = Integer.signum(to.rankIndex() - from.rankIndex());
-        int x = from.fileIndex() + dx, y = from.rankIndex() + dy;
-        while (x != to.fileIndex() || y != to.rankIndex()) {
+    private boolean clearPath(Board board, Step step) {
+        int dx = Integer.signum(step.dx()), dy = Integer.signum(step.dy());
+        int x = step.from().fileIndex() + dx, y = step.from().rankIndex() + dy;
+        while (x != step.to().fileIndex() || y != step.to().rankIndex()) {
             if (board.pieceAt(Square.of(x, y)) != null) return false;
             x += dx; y += dy;
         }
@@ -84,10 +104,10 @@ public final class MoveRules {
         return selected;
     }
 
-    private String castlingAfter(String rights, Square from, Square to, Piece piece) {
+    private String castlingAfter(String rights, Step step, Piece piece) {
         String result = rights.equals("-") ? "" : rights;
         if (piece.isKing()) result = piece.isWhite() ? result.replace("K", "").replace("Q", "") : result.replace("k", "").replace("q", "");
-        for (Square square : new Square[]{from, to}) result = switch (square.toString()) {
+        for (Square square : new Square[]{step.from(), step.to()}) result = switch (square.toString()) {
             case "a1" -> result.replace("Q", ""); case "h1" -> result.replace("K", "");
             case "a8" -> result.replace("q", ""); case "h8" -> result.replace("k", ""); default -> result;
         };
