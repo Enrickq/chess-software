@@ -208,7 +208,7 @@ Cuatro mejoras de experiencia, todas visibles en la ventana y coherentes con el 
 
 ## Verificación
 
-`mvn clean verify` ejecuta 95 pruebas JUnit 5; GitHub Actions las repite en cada push (`.github/workflows/verify.yml`). `EndToEndTest` regenera además las capturas `docs/images/01-sala.png`, `02-tablero.png` y `03-historico.png`; las de `manual-0*` acompañan a [MANUAL_VERIFICATION.md](docs/MANUAL_VERIFICATION.md).
+`mvn clean verify` ejecuta 95 pruebas JUnit 5; GitHub Actions las repite en cada push (`.github/workflows/verify.yml`).
 
 | Suite | Pruebas | Qué comprueba |
 |---|---|---|
@@ -219,9 +219,9 @@ Cuatro mejoras de experiencia, todas visibles en la ventana y coherentes con el 
 | `FileRoomRepositoryTest` | 5 | Reinicio conservando partidas, archivos dañados o renombrados |
 | `HttpChessServerTest` | 3 | API real: dos clientes, espectador, errores 400/403/404/405/409/500 y reinicio |
 | `ChessControllerTest`, `HttpChessServiceTest`, `SwingPresentationTest` | 23 | Frontend con dobles del puerto y contra un servidor real |
-| `EndToEndTest` | 3 | Recorrido completo con HTTP y disco reales, desconexión y reanudación; genera las capturas |
+| `EndToEndTest` | 3 | Recorrido completo con HTTP y disco reales, desconexión y reanudación |
 
-Comprobación manual (registrada en [docs/FINAL_VERIFICATION.md](docs/FINAL_VERIFICATION.md)): desde un clon limpio
+Comprobación manual: desde un clon limpio
 se arrancó el backend, dos clientes crearon y compartieron una sala y jugaron `e2-e4`, `e7-e5`; `e2-e5` devolvió
 400 sin cambiar la versión; tras reiniciar el backend con el mismo `--data`, la sala conservó posición, versión e histórico.
 
@@ -256,7 +256,7 @@ src/main/java/software/ulpgc/chess/
   backend/    architecture/{model,ports,usecases}, infrastructure/{adapters,BackendMain}
   frontend/   architecture/{ports,usecases},    infrastructure/{adapters,FrontendMain}
 src/test/java/...  pruebas espejo de cada parte
-docs/              capturas y registro de verificación
+docs/images/       capturas del README
 scripts/           arranque en PowerShell
 ```
 
