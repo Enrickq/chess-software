@@ -3,7 +3,7 @@ package software.ulpgc.chess.backend.architecture.model;
 import software.ulpgc.chess.core.model.Color;
 
 public enum RoomStatus {
-    WAITING, ACTIVE, WHITE_WON, BLACK_WON;
+    WAITING, ACTIVE, WHITE_WON, BLACK_WON, DRAW;
 
     public static RoomStatus wonBy(Color color) {
         return color == Color.White ? WHITE_WON : BLACK_WON;

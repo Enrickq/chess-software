@@ -24,7 +24,11 @@ public record Room(String id, Player white, Player black, RoomStatus status, Pos
     }
 
     public Room play(Move move) {
-        return next(black, status, move.position(), with(move), credentials);
+        return play(move, status);
+    }
+
+    public Room play(Move move, RoomStatus after) {
+        return next(black, after, move.position(), with(move), credentials);
     }
 
     public Room resignedBy(Color color) {

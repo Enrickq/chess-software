@@ -53,6 +53,22 @@ class ChessRoomsTest {
     }
 
     @Test
+    void checkmateEndsTheGameWithAWinnerAndNoFurtherMoves() {
+        ChessUseCases service = BackendFactory.service(new MemoryRepository());
+        Seat white = service.create("Ana");
+        Seat black = service.join(white.room().id(), "Luis");
+        String id = white.room().id();
+        service.move(new TurnClaim(id, white.token(), 1), new MoveOrder("f2", "f3", null));
+        service.move(new TurnClaim(id, black.token(), 2), new MoveOrder("e7", "e5", null));
+        service.move(new TurnClaim(id, white.token(), 3), new MoveOrder("g2", "g4", null));
+        Room mate = service.move(new TurnClaim(id, black.token(), 4), new MoveOrder("d8", "h4", null));
+        assertEquals(RoomStatus.BLACK_WON, mate.status());
+        assertEquals(4, mate.moves().size());
+        assertKind(ChessException.Kind.CONFLICT,
+                () -> service.move(new TurnClaim(id, white.token(), 5), new MoveOrder("a2", "a3", null)));
+    }
+
+    @Test
     void rejectsSpectatorsWrongTurnStaleVersionAndIllegalMovementWithoutChangingState() {
         ChessUseCases service = BackendFactory.service(new MemoryRepository());
         Seat white = service.create("Ana");
