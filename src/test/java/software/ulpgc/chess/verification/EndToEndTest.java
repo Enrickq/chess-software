@@ -14,12 +14,10 @@ import software.ulpgc.chess.frontend.architecture.usecases.ChessController;
 import software.ulpgc.chess.frontend.architecture.ports.ServiceException;
 import software.ulpgc.chess.frontend.architecture.ports.SessionStore.PlayerSession;
 
-import javax.imageio.ImageIO;
 import javax.swing.JLabel;
 import javax.swing.SwingUtilities;
 import java.awt.Component;
 import java.awt.Container;
-import java.awt.image.BufferedImage;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.nio.file.Files;
@@ -127,7 +125,6 @@ class EndToEndTest {
                 await(white.create("Ana"));
                 id = white.view().room().id();
                 await(white.listRooms());
-                capture(white, "01-sala.png", "Sala creada por Ana. Código listo para compartir con el segundo jugador.");
                 await(black.join(id, "Luis"));
                 await(white.refresh());
                 assertEquals("ACTIVE", white.view().room().status());
@@ -143,13 +140,11 @@ class EndToEndTest {
                 await(white.refresh()); await(white.listRooms());
                 finalFen = white.view().room().fen();
                 assertEquals(4, white.view().room().moves().size());
-                capture(white, "02-tablero.png", "Dos jugadores conectados por HTTP. Cuatro movimientos registrados y guardados en disco.");
                 await(spectator.watch(id)); await(spectator.listRooms()); spectator.replayAt(2);
                 assertFalse(spectator.view().live());
                 assertEquals(spectator.view().room().moves().get(1).fen(), spectator.view().fen());
                 assertNotEquals(finalFen, spectator.view().fen());
                 assertThrows(IllegalStateException.class, () -> spectator.move("a2", "a3", ""));
-                capture(spectator, "03-historico.png", "Reproducción: posición tras e2–e4 y e7–e5. El historial conserva las cuatro jugadas.");
                 spectator.live();
                 assertEquals(finalFen, spectator.view().fen());
             }
@@ -184,28 +179,6 @@ class EndToEndTest {
     private ChessController client(HttpChessServer server, HttpClient http) {
         return new ChessController(new HttpChessService(URI.create("http://127.0.0.1:" + server.port()), http));
     }
-    private void capture(ChessController controller, String name, String message) throws Exception {
-        String output = System.getProperty("chess.evidence");
-        if (output == null || output.isBlank()) return;
-        Path directory = Path.of(output);
-        Files.createDirectories(directory);
-        BufferedImage image = new BufferedImage(1280, 820, BufferedImage.TYPE_INT_RGB);
-        SwingUtilities.invokeAndWait(() -> {
-            ChessPanel panel = new ChessPanel(controller);
-            panel.loadView("HTTP local verificado", message);
-            panel.component().setSize(image.getWidth(), image.getHeight());
-            layout(panel.component());
-            var graphics = image.createGraphics();
-            try { panel.component().printAll(graphics); } finally { graphics.dispose(); }
-            panel.stopPolling();
-        });
-        assertTrue(ImageIO.write(image, "png", directory.resolve(name).toFile()));
-    }
-    private static void layout(Container parent) {
-        parent.doLayout();
-        for (Component child : parent.getComponents()) if (child instanceof Container container) layout(container);
-    }
-
     private static boolean hasLabel(Container parent, String text) {
         for (Component child : parent.getComponents()) {
             if (child instanceof JLabel label && text.equals(label.getText())) return true;
