@@ -61,7 +61,7 @@ final class ChessPanelActions {
     }
 
     private void resign() {
-        int answer = panel.requests().whileDialog(() -> JOptionPane.showConfirmDialog(panel,
+        int answer = panel.requests().whileDialog(() -> JOptionPane.showConfirmDialog(panel.component(),
                 "¿Abandonar la partida? La victoria será para tu rival.", "Abandonar partida",
                 JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE));
         if (answer == JOptionPane.YES_OPTION)

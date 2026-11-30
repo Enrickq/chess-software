@@ -6,11 +6,13 @@ import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
 
-final class RoomCell extends DefaultListCellRenderer {
+final class RoomCell implements ListCellRenderer<RoomView> {
+    private final DefaultListCellRenderer base = new DefaultListCellRenderer();
+
     @Override
-    public Component getListCellRendererComponent(JList<?> list, Object value, int index, boolean selected, boolean focused) {
-        JLabel label = (JLabel) super.getListCellRendererComponent(list, value, index, selected, focused);
-        label.setText(textOf((RoomView) value));
+    public Component getListCellRendererComponent(JList<? extends RoomView> list, RoomView room, int index, boolean selected, boolean focused) {
+        JLabel label = (JLabel) base.getListCellRendererComponent(list, room, index, selected, focused);
+        label.setText(textOf(room));
         label.setBorder(new EmptyBorder(6, 8, 6, 8));
         label.setForeground(Theme.INK);
         label.setBackground(selected ? Theme.SELECTION : new Color(247, 249, 249));

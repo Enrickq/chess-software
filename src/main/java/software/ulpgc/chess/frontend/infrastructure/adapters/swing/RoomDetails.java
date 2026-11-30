@@ -12,8 +12,8 @@ final class RoomDetails {
     private final JLabel whitePlayer = Theme.label("Blancas · —", 14, Theme.INK);
     private final JLabel blackPlayer = Theme.label("Negras · —", 14, Theme.INK);
     private final JTextField code = new JTextField();
-    private final JButton copy = Theme.button("Copiar código", false);
-    private final JButton resign = Theme.button("Abandonar partida", false);
+    private final JButton copy = Theme.button("Copiar código", Theme.Emphasis.SECONDARY);
+    private final JButton resign = Theme.button("Abandonar partida", Theme.Emphasis.SECONDARY);
     private final Replay replay = new Replay();
     private final JPanel panel = Theme.column(292, new EmptyBorder(23, 16, 15, 20));
 

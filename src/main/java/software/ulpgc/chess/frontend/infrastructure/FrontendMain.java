@@ -43,7 +43,7 @@ public final class FrontendMain {
     private static void open(ChessController controller) {
         JFrame window = new JFrame("Chess Software · Salas y partidas");
         ChessPanel panel = new ChessPanel(controller);
-        window.setContentPane(panel);
+        window.setContentPane(panel.component());
         window.setDefaultCloseOperation(WindowConstants.DISPOSE_ON_CLOSE);
         window.setMinimumSize(new Dimension(1060, 720));
         window.pack();

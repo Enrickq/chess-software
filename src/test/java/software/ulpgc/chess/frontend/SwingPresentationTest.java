@@ -48,11 +48,11 @@ class SwingPresentationTest {
         SwingUtilities.invokeAndWait(() -> {
             ChessController controller = new ChessController(new NoNetworkService());
             ChessPanel panel = new ChessPanel(controller);
-            panel.setSize(1180, 790);
-            layout(panel);
+            panel.component().setSize(1180, 790);
+            layout(panel.component());
             BufferedImage image = new BufferedImage(1180, 790, BufferedImage.TYPE_INT_RGB);
             Graphics2D graphics = image.createGraphics();
-            try { panel.printAll(graphics); }
+            try { panel.component().printAll(graphics); }
             finally { graphics.dispose(); }
             assertNotEquals(image.getRGB(10, 10), image.getRGB(10, 120), "Header and lobby should both be painted");
             assertEquals(Piece.WhiteKing, panel.boardComponent().pieceAt("e1"));
@@ -82,7 +82,7 @@ class SwingPresentationTest {
             SwingUtilities.invokeLater(() -> {
                 try {
                     panel.set(new ChessPanel(new ChessController(service)));
-                    refresh.set(findButton(panel.get(), "Actualizar salas"));
+                    refresh.set(findButton(panel.get().component(), "Actualizar salas"));
                     assertNotNull(refresh.get());
                     refresh.get().addPropertyChangeListener("enabled", event -> {
                         if (Boolean.TRUE.equals(event.getNewValue())) {
@@ -144,10 +144,10 @@ class SwingPresentationTest {
         try {
             SwingUtilities.invokeAndWait(() -> {
                 panel.set(new ChessPanel(controller));
-                move.set(findButton(panel.get(), "Mover"));
-                resign.set(findButton(panel.get(), "Abandonar partida"));
-                origin.set(findField(panel.get(), "Casilla de origen, por ejemplo e2"));
-                destination.set(findField(panel.get(), "Casilla de destino, por ejemplo e4"));
+                move.set(findButton(panel.get().component(), "Mover"));
+                resign.set(findButton(panel.get().component(), "Abandonar partida"));
+                origin.set(findField(panel.get().component(), "Casilla de origen, por ejemplo e2"));
+                destination.set(findField(panel.get().component(), "Casilla de destino, por ejemplo e4"));
                 assertNotNull(move.get());
                 assertNotNull(resign.get());
                 assertNotNull(origin.get());
@@ -162,7 +162,7 @@ class SwingPresentationTest {
                         movementEnabled.countDown();
                     }
                 });
-                JButton refresh = findButton(panel.get(), "Actualizar salas");
+                JButton refresh = findButton(panel.get().component(), "Actualizar salas");
                 assertNotNull(refresh);
                 refresh.doClick(0);
                 assertFalse(move.get().isEnabled());
@@ -201,8 +201,8 @@ class SwingPresentationTest {
         AtomicReference<String> copied = new AtomicReference<>();
         SwingUtilities.invokeAndWait(() -> {
             ChessPanel panel = new ChessPanel(controller, copied::set);
-            JButton copyFen = findButton(panel, "Copiar FEN");
-            JButton flipBoard = findButton(panel, "Girar tablero");
+            JButton copyFen = findButton(panel.component(), "Copiar FEN");
+            JButton flipBoard = findButton(panel.component(), "Girar tablero");
             BoardPanel board = panel.boardComponent();
             board.setSize(560, 560);
             AtomicReference<String> clicked = new AtomicReference<>();
@@ -213,7 +213,7 @@ class SwingPresentationTest {
             click(board, 56, 56);
             assertEquals("a8", clicked.get());
 
-            findButton(panel, "←").doClick(0);
+            findButton(panel.component(), "←").doClick(0);
             flipBoard.doClick(0);
             panel.loadView();
             copyFen.doClick(0);
@@ -224,7 +224,7 @@ class SwingPresentationTest {
             click(board, 56, 56);
             assertEquals("h1", clicked.get());
 
-            findButton(panel, "En directo").doClick(0);
+            findButton(panel.component(), "En directo").doClick(0);
             copyFen.doClick(0);
             assertEquals(afterMove, copied.get());
             click(board, 56, 56);
@@ -256,10 +256,10 @@ class SwingPresentationTest {
 
         SwingUtilities.invokeAndWait(() -> {
             ChessPanel panel = new ChessPanel(controller);
-            JTextField search = findField(panel, "Busca por nombre de jugador o código");
-            JTextField invitation = findField(panel, "Pega el código compartido o selecciona una sala de la lista");
-            JComboBox<?> states = (JComboBox<?>) findNamed(panel, "roomStatus");
-            JList<?> rooms = (JList<?>) findNamed(panel, "roomList");
+            JTextField search = findField(panel.component(), "Busca por nombre de jugador o código");
+            JTextField invitation = findField(panel.component(), "Pega el código compartido o selecciona una sala de la lista");
+            JComboBox<?> states = (JComboBox<?>) findNamed(panel.component(), "roomStatus");
+            JList<?> rooms = (JList<?>) findNamed(panel.component(), "roomList");
             assertEquals(3, rooms.getModel().getSize());
 
             search.setText("  ALVARO  ");
