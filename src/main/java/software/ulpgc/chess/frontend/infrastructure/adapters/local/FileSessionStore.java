@@ -45,31 +45,41 @@ public final class FileSessionStore implements SessionStore {
     @Override
     public void save(PlayerSession session) {
         validate(session);
+        Path temporary = null;
+        try {
+            temporary = privateTemporaryFile(Files.createDirectories(file.getParent()));
+            try (var writer = Files.newBufferedWriter(temporary)) {
+                fields(session).store(writer, "Chess Software - perfil privado");
+            }
+            Files.move(temporary, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
+        } catch (IOException e) {
+            throw new IllegalStateException("Puedes jugar. El perfil no se pudo guardar para el próximo arranque.", e);
+        } finally {
+            deleteQuietly(temporary);
+        }
+    }
+
+    private Properties fields(PlayerSession session) {
         Properties fields = new Properties();
         fields.setProperty("schema", "1");
         fields.setProperty("server", server.toString());
         fields.setProperty("room", session.roomId());
         fields.setProperty("color", session.color());
         fields.setProperty("token", session.token());
-        Path temporary = null;
-        try {
-            Path directory = Files.createDirectories(file.getParent());
-            temporary = Files.getFileStore(directory).supportsFileAttributeView("posix")
-                    ? Files.createTempFile(directory, ".chess-session-", ".tmp",
-                            PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rw-------")))
-                    : Files.createTempFile(directory, ".chess-session-", ".tmp");
-            try (var writer = Files.newBufferedWriter(temporary)) {
-                fields.store(writer, "Chess Software - perfil privado");
-            }
-            Files.move(temporary, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
-        } catch (IOException e) {
-            throw new IllegalStateException("Puedes jugar. El perfil no se pudo guardar para el próximo arranque.", e);
-        } finally {
-            if (temporary != null) {
-                try { Files.deleteIfExists(temporary); }
-                catch (IOException ignored) { }
-            }
-        }
+        return fields;
+    }
+
+    private static Path privateTemporaryFile(Path directory) throws IOException {
+        if (!Files.getFileStore(directory).supportsFileAttributeView("posix"))
+            return Files.createTempFile(directory, ".chess-session-", ".tmp");
+        return Files.createTempFile(directory, ".chess-session-", ".tmp",
+                PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rw-------")));
+    }
+
+    private static void deleteQuietly(Path temporary) {
+        if (temporary == null) return;
+        try { Files.deleteIfExists(temporary); }
+        catch (IOException ignored) { }
     }
 
     private void validate(PlayerSession session) {
