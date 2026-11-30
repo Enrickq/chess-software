@@ -79,9 +79,7 @@ public final class WireCodec {
     }
     private static int count(Map<String,String> f, String key) {
         try {
-            int value = Integer.parseInt(required(f,key));
-            if (value < 0 || value > 100000) throw new IllegalArgumentException("Cantidad fuera de limite");
-            return value;
+            return Integer.parseInt(required(f,key));
         } catch (NumberFormatException ex) { throw new IllegalArgumentException("Cantidad invalida: " + key, ex); }
     }
     private static String required(Map<String,String> f, String key) {

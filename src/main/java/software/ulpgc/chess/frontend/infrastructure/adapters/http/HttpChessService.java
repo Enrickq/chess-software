@@ -30,10 +30,6 @@ public final class HttpChessService implements ChessBackend {
     }
 
     public HttpChessService(URI base, HttpClient client) {
-        if (base == null || !("http".equals(base.getScheme()) || "https".equals(base.getScheme()))
-                || base.getHost() == null || base.getRawUserInfo() != null || base.getRawQuery() != null
-                || base.getRawFragment() != null)
-            throw new IllegalArgumentException("La dirección del servidor debe ser una URL HTTP o HTTPS válida.");
         this.base = URI.create(base.toString().replaceAll("/+$", ""));
         this.client = client;
     }

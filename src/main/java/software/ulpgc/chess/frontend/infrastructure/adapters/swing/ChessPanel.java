@@ -31,7 +31,7 @@ public final class ChessPanel {
 
     public ChessPanel(ChessController controller, Consumer<String> clipboard) {
         this.controller = controller;
-        this.clipboard = Objects.requireNonNull(clipboard);
+        this.clipboard = clipboard;
         this.requests = new Requests(header, messages);
         requests.listen(this::updateEnabled, this::afterRequest);
         panel.setBackground(new Color(246, 248, 248));

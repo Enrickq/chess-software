@@ -12,7 +12,6 @@ import software.ulpgc.chess.frontend.architecture.ports.Turn;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
 
 public final class ChessController {
@@ -29,8 +28,8 @@ public final class ChessController {
     public ChessController(ChessBackend service) { this(service, SessionStore.TRANSIENT); }
 
     public ChessController(ChessBackend service, SessionStore sessionStore) {
-        this.service = Objects.requireNonNull(service);
-        this.sessionStore = Objects.requireNonNull(sessionStore);
+        this.service = service;
+        this.sessionStore = sessionStore;
         remembered = sessionStore.load().orElse(null);
     }
 

@@ -146,7 +146,7 @@ si otro cliente cambió la partida antes, la respuesta es 409 y el cliente refre
 
 | Código | Caso |
 |---|---|
-| 400 | Datos incompletos, campos desconocidos, cuerpo de más de 8192 bytes o movimiento inválido |
+| 400 | Datos incompletos, campos desconocidos o movimiento inválido |
 | 403 | Credencial ausente o incorrecta (por ejemplo, un espectador que intenta mover) |
 | 404 | Sala o ruta inexistente |
 | 405 | Método no admitido (cabecera `Allow`) |
@@ -208,7 +208,7 @@ Cuatro mejoras de experiencia, todas visibles en la ventana y coherentes con el 
 
 ## Verificación
 
-`mvn clean verify` ejecuta 96 pruebas JUnit 5; GitHub Actions las repite en cada push (`.github/workflows/verify.yml`). `EndToEndTest` regenera además las capturas `docs/images/01-sala.png`, `02-tablero.png` y `03-historico.png`; las de `manual-0*` acompañan a [MANUAL_VERIFICATION.md](docs/MANUAL_VERIFICATION.md).
+`mvn clean verify` ejecuta 95 pruebas JUnit 5; GitHub Actions las repite en cada push (`.github/workflows/verify.yml`). `EndToEndTest` regenera además las capturas `docs/images/01-sala.png`, `02-tablero.png` y `03-historico.png`; las de `manual-0*` acompañan a [MANUAL_VERIFICATION.md](docs/MANUAL_VERIFICATION.md).
 
 | Suite | Pruebas | Qué comprueba |
 |---|---|---|
@@ -218,7 +218,7 @@ Cuatro mejoras de experiencia, todas visibles en la ventana y coherentes con el 
 | `ChessRoomsTest` | 6 | Casos de uso con un repositorio en memoria: turnos, versiones, permisos, jaque mate, fallo de disco, concurrencia |
 | `FileRoomRepositoryTest` | 5 | Reinicio conservando partidas, archivos dañados o renombrados |
 | `HttpChessServerTest` | 3 | API real: dos clientes, espectador, errores 400/403/404/405/409/500 y reinicio |
-| `ChessControllerTest`, `HttpChessServiceTest`, `SwingPresentationTest` | 24 | Frontend con dobles del puerto y contra un servidor real |
+| `ChessControllerTest`, `HttpChessServiceTest`, `SwingPresentationTest` | 23 | Frontend con dobles del puerto y contra un servidor real |
 | `EndToEndTest` | 3 | Recorrido completo con HTTP y disco reales, desconexión y reanudación; genera las capturas |
 
 Comprobación manual (registrada en [docs/FINAL_VERIFICATION.md](docs/FINAL_VERIFICATION.md)): desde un clon limpio
@@ -230,7 +230,7 @@ se arrancó el backend, dos clientes crearon y compartieron una sala y jugaron `
 | Opción | Aplicación | Valor por defecto | Uso |
 |---|---|---|---|
 | `--host` | backend | `127.0.0.1` | Interfaz de escucha |
-| `--port` | backend | `8080` | Puerto (1-65535) |
+| `--port` | backend | `8080` | Puerto |
 | `--data` | backend | `data` | Directorio de partidas, relativo al directorio de ejecución |
 | `--server` | frontend | `http://127.0.0.1:8080` | Dirección del backend |
 | `--session-file` | frontend | sin perfil | Archivo `.chess-session` para reanudar la plaza |

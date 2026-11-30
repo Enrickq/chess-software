@@ -6,8 +6,6 @@ import java.io.IOException;
 import java.net.URI;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
-import java.nio.file.attribute.PosixFilePermissions;
 import java.util.Optional;
 import java.util.Properties;
 import java.util.UUID;
@@ -17,9 +15,7 @@ public final class FileSessionStore implements SessionStore {
     private final URI server;
 
     public FileSessionStore(Path file, URI server) {
-        this.file = file.toAbsolutePath().normalize();
-        if (this.file.getFileName() == null || !this.file.getFileName().toString().endsWith(".chess-session"))
-            throw new IllegalArgumentException("El perfil debe terminar en .chess-session.");
+        this.file = file;
         this.server = URI.create(server.toString().replaceAll("/+$", ""));
     }
 
@@ -44,18 +40,13 @@ public final class FileSessionStore implements SessionStore {
 
     @Override
     public void save(PlayerSession session) {
-        validate(session);
-        Path temporary = null;
         try {
-            temporary = privateTemporaryFile(Files.createDirectories(file.getParent()));
-            try (var writer = Files.newBufferedWriter(temporary)) {
-                fields(session).store(writer, "Chess Software - perfil privado");
+            Files.createDirectories(file.toAbsolutePath().getParent());
+            try (var writer = Files.newBufferedWriter(file)) {
+                fields(session).store(writer, "Chess Software - perfil de sesión");
             }
-            Files.move(temporary, file, StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING);
         } catch (IOException e) {
             throw new IllegalStateException("Puedes jugar. El perfil no se pudo guardar para el próximo arranque.", e);
-        } finally {
-            deleteQuietly(temporary);
         }
     }
 
@@ -67,19 +58,6 @@ public final class FileSessionStore implements SessionStore {
         fields.setProperty("color", session.color());
         fields.setProperty("token", session.token());
         return fields;
-    }
-
-    private static Path privateTemporaryFile(Path directory) throws IOException {
-        if (!Files.getFileStore(directory).supportsFileAttributeView("posix"))
-            return Files.createTempFile(directory, ".chess-session-", ".tmp");
-        return Files.createTempFile(directory, ".chess-session-", ".tmp",
-                PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rw-------")));
-    }
-
-    private static void deleteQuietly(Path temporary) {
-        if (temporary == null) return;
-        try { Files.deleteIfExists(temporary); }
-        catch (IOException ignored) { }
     }
 
     private void validate(PlayerSession session) {
