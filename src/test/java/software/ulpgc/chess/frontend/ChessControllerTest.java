@@ -11,6 +11,7 @@ import software.ulpgc.chess.frontend.architecture.ports.MoveOrder;
 import software.ulpgc.chess.frontend.architecture.ports.Turn;
 import software.ulpgc.chess.frontend.architecture.ports.ServiceException;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CompletionException;
@@ -28,6 +29,20 @@ class ChessControllerTest {
         assertEquals("White", controller.view().color());
         assertTrue(controller.view().participant());
         assertEquals("room-one", controller.view().room().id());
+    }
+
+    @Test void observersAreNotifiedWhenTheRoomChanges() {
+        List<ChessController.View> first = new ArrayList<>();
+        List<ChessController.View> second = new ArrayList<>();
+        ChessController.Observer removed = second::add;
+        controller.add(first::add).add(removed);
+        controller.remove(removed);
+
+        await(controller.create("Ana"));
+
+        assertEquals(1, first.size());
+        assertEquals("room-one", first.getFirst().room().id());
+        assertTrue(second.isEmpty());
     }
 
     @Test void moveUsesPrivateCredentialAndLatestObservedVersion() {
