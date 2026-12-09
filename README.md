@@ -264,9 +264,10 @@ src/main/java/software/ulpgc/chess/
   backend/    architecture/{model,ports,usecases}, infrastructure/{adapters,BackendMain}
   frontend/   architecture/{ports,usecases},    infrastructure/{adapters,FrontendMain}
 src/test/java/...  pruebas espejo de cada parte
+docs/arquitectura.pdf  arquitectura de sistema, hexagonal y UML
 docs/images/       capturas del README
 scripts/           arranque en PowerShell
 ```
 
 Ramas: `main` (versión evaluable), `develop` (integración) y una rama `feature/NN-…` por funcionalidad, con tags
-`milestone-01` a `milestone-04`, `v1.0.0`, `v1.1.0` y `v1.2.0`.
+`milestone-01` a `milestone-04`, `v1.0.0`, `v1.1.0`, `v1.2.0` y `v1.3.0`.
