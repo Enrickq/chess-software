@@ -214,7 +214,7 @@ Cuatro mejoras de experiencia, todas visibles en la ventana y coherentes con el 
 
 ## Verificación
 
-`mvn clean verify` ejecuta 95 pruebas JUnit 5; GitHub Actions las repite en cada push (`.github/workflows/verify.yml`).
+`mvn clean verify` ejecuta 96 pruebas JUnit 5; GitHub Actions las repite en cada push (`.github/workflows/verify.yml`).
 
 | Suite | Pruebas | Qué comprueba |
 |---|---|---|
@@ -224,7 +224,7 @@ Cuatro mejoras de experiencia, todas visibles en la ventana y coherentes con el 
 | `ChessRoomsTest` | 6 | Casos de uso con un repositorio en memoria: turnos, versiones, permisos, jaque mate, fallo de disco, concurrencia |
 | `FileRoomRepositoryTest` | 5 | Reinicio conservando partidas, archivos dañados o renombrados |
 | `HttpChessServerTest` | 3 | API real: dos clientes, espectador, errores 400/403/404/405/409/500 y reinicio |
-| `ChessControllerTest`, `HttpChessServiceTest`, `SwingPresentationTest` | 23 | Frontend con dobles del puerto y contra un servidor real |
+| `ChessControllerTest`, `HttpChessServiceTest`, `SwingPresentationTest` | 24 | Frontend con dobles del puerto y contra un servidor real, y avisos a los observadores |
 | `EndToEndTest` | 3 | Recorrido completo con HTTP y disco reales, desconexión y reanudación |
 
 Comprobación manual: desde un clon limpio
