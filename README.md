@@ -113,6 +113,12 @@ Los casos de uso no dependen del servidor HTTP ni del formato de archivo. Para p
 
 Las vistas usan composición: cada clase guarda su `JPanel` y lo entrega con `component()`. Solo `BoardPanel` hereda de `JPanel`, porque Swing pide sobrescribir `paintComponent` para dibujar el tablero; las excepciones heredan de `RuntimeException` por la misma razón.
 
+`ChessController` es observable (patrón Observer). Define su propia interfaz `ChessController.Observer` con un
+método `changed(View)` y recibe los observadores por método con `add(Observer)`, que devuelve `this` para encadenar
+(API fluida). Cada vez que llega una sala nueva del backend llama a `notifyObservers()`. `ChessPanel` se suscribe con
+`controller.add(...)` y se redibuja al recibir el aviso. Así el caso de uso no depende de Swing: la dependencia
+apunta de la vista al controlador, aunque la llamada vaya del controlador a la vista (inversión de dependencias).
+
 La UI no construye peticiones de red. `ChessControllerTest` y `SwingPresentationTest` sustituyen `HttpChessService`
 por dobles de prueba (`FakeService`, `NoNetworkService`) que implementan el mismo puerto.
 
@@ -245,7 +251,7 @@ No hay rutas absolutas ni credenciales en el repositorio. Los perfiles y las par
   El enunciado no exige un motor completo, solo dejar claro qué reglas se validan.
 - **Persistencia**: un único proceso backend por directorio de datos.
 - **Concurrencia**: `ChessRooms` atiende las órdenes de una en una; la `version` evita que dos clientes pisen la misma jugada.
-- **Comunicación**: el cliente consulta periódicamente (sondeo HTTP) en lugar de usar WebSocket.
+- **Comunicación**: el cliente consulta periódicamente (sondeo HTTP) en lugar de usar WebSocket. El sondeo solo trae los datos; dentro del cliente el cambio se reparte con Observer.
 
 ## Organización del repositorio
 

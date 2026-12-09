@@ -13,12 +13,14 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 public final class ChessController {
     public static final String INITIAL_FEN = "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1";
     private final ChessBackend service;
     private final SessionStore sessionStore;
     private final Map<String, PlayerSession> sessions = new HashMap<>();
+    private final List<Observer> observers = new CopyOnWriteArrayList<>();
     private PlayerSession remembered;
     private List<RoomView> rooms = List.of();
     private RoomView current;
@@ -33,8 +35,25 @@ public final class ChessController {
         remembered = sessionStore.load().orElse(null);
     }
 
+    public ChessController add(Observer observer) {
+        observers.add(observer);
+        return this;
+    }
+
+    public void remove(Observer observer) {
+        observers.remove(observer);
+    }
+
+    private void notifyObservers() {
+        View view = view();
+        observers.forEach(o -> o.changed(view));
+    }
+
     public CompletableFuture<Void> listRooms() {
-        return service.rooms().thenAccept(loaded -> rooms = List.copyOf(loaded));
+        return service.rooms().thenAccept(loaded -> {
+            rooms = List.copyOf(loaded);
+            notifyObservers();
+        });
     }
     public List<RoomView> rooms() { return rooms; }
 
@@ -72,8 +91,8 @@ public final class ChessController {
             return service.room(current.id()).thenAccept(this::updateRoom);
 
         return service.presence(current.id(), session.token()).thenAccept(loaded -> {
-            updateRoom(loaded.room());
             opponentPresence = loaded.opponentPresence();
+            updateRoom(loaded.room());
         }).whenComplete((ignored, failure) -> {
             if (failure != null) opponentPresence = OpponentPresence.UNKNOWN;
         });
@@ -82,17 +101,18 @@ public final class ChessController {
     private void updateRoom(RoomView loaded) {
         current = loaded;
         if (replayIndex > loaded.moves().size()) replayIndex = loaded.moves().size();
+        notifyObservers();
     }
 
     public CompletableFuture<Void> move(String from, String to, String promotion) {
         PlayerSession session = requireActiveSession();
         if (!view().canPlay()) throw new IllegalStateException("No puedes mover con el turno actual. Espera tu turno o actualiza la sala.");
-        return service.move(turnOf(session), new MoveOrder(from, to, promotion)).thenAccept(updated -> current = updated);
+        return service.move(turnOf(session), new MoveOrder(from, to, promotion)).thenAccept(this::updateRoom);
     }
 
     public CompletableFuture<Void> resign() {
         PlayerSession session = requireActiveSession();
-        return service.resign(turnOf(session)).thenAccept(updated -> current = updated);
+        return service.resign(turnOf(session)).thenAccept(this::updateRoom);
     }
 
     private Turn turnOf(PlayerSession session) { return new Turn(current.id(), session.token(), current.version()); }
@@ -134,11 +154,16 @@ public final class ChessController {
         current = room;
         opponentPresence = presence;
         replayIndex = -1;
+        notifyObservers();
     }
 
     private String requireText(String value, String message) {
         if (value == null || value.isBlank()) throw new IllegalArgumentException(message);
         return value.strip();
+    }
+
+    public interface Observer {
+        void changed(View view);
     }
 
     public record View(RoomView room, String color, boolean live, int index, String fen,

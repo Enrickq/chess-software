@@ -43,6 +43,7 @@ public final class ChessPanel {
         panel.add(messages.component(), BorderLayout.SOUTH);
         timer = new Timer(2000, e -> { if (!requests.dialogOpen()) requests.run(controller::refresh, null); });
         new ChessPanelActions(this).wire(lobby, game, moves, details);
+        controller.add(changed -> SwingUtilities.invokeLater(() -> show(changed)));
         loadView();
     }
 
@@ -64,8 +65,12 @@ public final class ChessPanel {
     }
 
     public void loadView() {
+        show(controller.view());
+    }
+
+    private void show(ChessController.View next) {
         ChessController.View previous = view;
-        view = controller.view();
+        view = next;
         if (!view.canPlay() || changed(previous)) clearSelection();
         lobby.rooms().show(controller.rooms(), view.room());
         game.show(view);
@@ -119,7 +124,7 @@ public final class ChessPanel {
 
     private void afterRequest(boolean completedAction) {
         if (completedAction) clearSelection();
-        loadView();
+        updateEnabled();
     }
 
     private void renderBoard() {
