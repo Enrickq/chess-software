@@ -33,6 +33,8 @@ En Windows también existen `scripts/backend.ps1` y `scripts/frontend.ps1`.
 
 ## Arquitectura de sistemas
 
+La documentación completa de la arquitectura, con los diagramas de sistema, la arquitectura hexagonal y el modelo UML con cardinalidades, está en [`docs/arquitectura.pdf`](docs/arquitectura.pdf).
+
 Dos aplicaciones independientes, que se comunican solo por HTTP, y un núcleo compartido con el conocimiento del ajedrez.
 
 ```mermaid
@@ -262,9 +264,10 @@ src/main/java/software/ulpgc/chess/
   backend/    architecture/{model,ports,usecases}, infrastructure/{adapters,BackendMain}
   frontend/   architecture/{ports,usecases},    infrastructure/{adapters,FrontendMain}
 src/test/java/...  pruebas espejo de cada parte
+docs/arquitectura.pdf  arquitectura de sistema, hexagonal y UML
 docs/images/       capturas del README
 scripts/           arranque en PowerShell
 ```
 
 Ramas: `main` (versión evaluable), `develop` (integración) y una rama `feature/NN-…` por funcionalidad, con tags
-`milestone-01` a `milestone-04`, `v1.0.0`, `v1.1.0` y `v1.2.0`.
+`milestone-01` a `milestone-04`, `v1.0.0`, `v1.1.0`, `v1.2.0` y `v1.3.0`.
