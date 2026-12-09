@@ -33,6 +33,8 @@ En Windows también existen `scripts/backend.ps1` y `scripts/frontend.ps1`.
 
 ## Arquitectura de sistemas
 
+La documentación completa de la arquitectura, con los diagramas de sistema, la arquitectura hexagonal y el modelo UML con cardinalidades, está en [`docs/arquitectura.pdf`](docs/arquitectura.pdf).
+
 Dos aplicaciones independientes, que se comunican solo por HTTP, y un núcleo compartido con el conocimiento del ajedrez.
 
 ```mermaid
