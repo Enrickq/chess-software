@@ -14,14 +14,14 @@ Requisitos: JDK 27 y Maven 3.9. No hay dependencias externas en tiempo de ejecuc
 
 ```text
 mvn clean verify
-java -jar target/chess-software-1.2.0.jar --port 8080 --data data
+java -jar target/chess-software.jar --port 8080 --data data
 ```
 
 En otras dos terminales, un cliente por jugador:
 
 ```text
-java -cp target/chess-software-1.2.0.jar software.ulpgc.chess.frontend.infrastructure.FrontendMain --server http://127.0.0.1:8080 --session-file data/ana.chess-session
-java -cp target/chess-software-1.2.0.jar software.ulpgc.chess.frontend.infrastructure.FrontendMain --server http://127.0.0.1:8080 --session-file data/luis.chess-session
+java -cp target/chess-software.jar software.ulpgc.chess.frontend.infrastructure.FrontendMain --server http://127.0.0.1:8080 --session-file data/ana.chess-session
+java -cp target/chess-software.jar software.ulpgc.chess.frontend.infrastructure.FrontendMain --server http://127.0.0.1:8080 --session-file data/luis.chess-session
 ```
 
 1. En el cliente de Ana escribe el nombre y pulsa **Crear sala**. Copia el código.
@@ -270,4 +270,4 @@ scripts/           arranque en PowerShell
 ```
 
 Ramas: `main` (versión evaluable), `develop` (integración) y una rama `feature/NN-…` por funcionalidad, con tags
-`milestone-01` a `milestone-04`, `v1.0.0`, `v1.1.0`, `v1.2.0` y `v1.3.0`.
+`milestone-01` a `milestone-04`, `v1.0.0`, `v1.1.0`, `v1.2.0`, `v1.3.0` y `v1.3.1`.
